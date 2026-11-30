@@ -2,7 +2,6 @@
 name: Render module Rmd
 
 on:
-on:
   pull_request:
     branches: [main, development]
   push:
