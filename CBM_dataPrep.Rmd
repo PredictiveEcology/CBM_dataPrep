@@ -3,6 +3,7 @@ title: "CBM_dataPrep"
 author:
   - Celine Boisvenue
   - Camille Giuliano
+subtitle: "v.`r SpaDES.core::moduleMetadata(module = 'CBM_dataPrep', path = '..')$version`"
 date: "Last updated: `r Sys.Date()`"
 output:
   html_document:
