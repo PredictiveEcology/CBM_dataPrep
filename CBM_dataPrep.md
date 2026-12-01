@@ -1,8 +1,5 @@
 ---
 title: "CBM_dataPrep"
-author:
-  - Celine Boisvenue
-  - Camille Giuliano
 subtitle: "v.1.0.0.9000"
 date: "Last updated: 2026-12-01"
 output:
@@ -19,6 +16,11 @@ editor_options:
 :::{.rmdimportant}
 This documentation is a work in progress. Potential discrepancies and omissions may exist for the time being. If you find any, please contact us [here](https://github.com/PredictiveEcology/CBM_dataPrep/issues).
 :::
+
+### Authors
+
+- Céline Boisvenue <celine.boisvenue@nrcan-rncan.gc.ca> [aut, cre]
+- Susan Murray <murray.e.susan@gmail.com> [ctb]
 
 ## Overview
 [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) processes spatially explicit inputs for use in [CBM_vol2biomass](https://github.com/PredictiveEcology/CBM_vol2biomass.git) and [CBM_core](https://github.com/PredictiveEcology/CBM_core.git). In *SpaDES-speak*, it has two events, the `init` event (scheduled once) and the `readDisturbanceEvents` which processes disturbances (usually provided as rasters) into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core.git). [SpaDES](https://SpaDES.PredictiveEcology.org) was designed for spatially explicit modelling and provides a wide variety of tools to support it. [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) makes use of these tools. We use an example that simulates a scenario where remotely-sensed disturbances are simulated in the managed forests of Saskatchewan from 1985 to 2011, as described in @boisvenue2016 (scenario = time horizon + disturbances).
