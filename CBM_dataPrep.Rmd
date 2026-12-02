@@ -12,6 +12,7 @@ editor_options:
 ---
 ```{r setup, include = FALSE}
 moduleName <- "CBM_dataPrep"
+options(knitr.kable.NA = '')
 ```
 # CBM_dataPrep
 
@@ -37,23 +38,18 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
-| Name | Class | Description | Source |
-|-----------------|-----------------|---------------------|-----------------|
-| masterRaster | SpatRaster | Raster of study area | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1zUyFH8k6Ef4c_GiWMInKbwAl6m6gvLJW) |
-| ecoLocator | SpatRaster | Canada’s ecozone as polygon features with ecozone IDs | [Canadian Soil information Service](http://sis.agr.gc.ca/cansis/nsdb/ecostrat/zone/ecozone_shp.zip) |
-| adminLocator | SpatRaster | Spatial data source of Canada's administrative boundary names | [Statistics Canada](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/files-fichiers/lpr_000a21a_e.zip) |
-| ageLocator | SpatRaster | Spatial data source of cohort ages or a single value to use for all cohorts | user provided, for SK: [Google Drive](https://drive.google.com/file/d/1ip4VGdKjPhQjElxJjHkM_1BoVM2C_sXs) |
-| ageDataYear | Numeric | Year that the ages in `ageLocator` represent | CBM_dataPrep_SK |
-| ageBacktrackSplit | Character | Optional. If backtracking ages, split the age layer by these `cohortDT` or `gcMeta` columns when interpolating ages | User Provided |
-| ageSpinupMin | Numeric | Minimum age for cohorts during spinup | CBM_dataPrep_SK |
-| gcIndexLocator | SpatRaster | Raster giving the growth curve value for each pixel | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1RWzETOXk0IbIUkSFvbPm46MGaFHgcjEr) |
-| cohortLocators | List | List of values or spatial data sources for additional columns in `cohortDT` | |
-| curveID | Character | Column(s) uniquely defining each growth curve in `cohortDT`, `userGcMeta`, and `userGcM3` | CBM_dataPrep_SK |
-| userGcMeta | Data table | User provided growth curve data | Growth curve metadata for CBM_vol2biomass | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1ugECJVNkglSSQFVqnk5ayG6q38l6AWe9) |
-| gcMeta | Data table | Growth curve metadata | |
-| disturbanceRasters | List | Disturbance rasters for the study area for the duration of simulation | User provided, for SK: [Google Drive](https://drive.google.com/file/d/12YnuQYytjcBej0_kdodLchPg7z9LygCt) |
-| disturbanceSource | Character | Names of disturbance sources available to use. | default is NTEMS |
-| disturbanceMeta | Data table | Table defining the disturbance event types | User provided, for SK: [Google Drive](https://drive.google.com/file/d/12z25mHl7McRm1ee7V7dgtSHdLP8-QEZp) |
+```{r inputs, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}
+df_inputs <- SpaDES.core::moduleInputs(moduleName, "..")
+data.table::as.data.table(df_inputs)[, .(
+  Name        = objectName,
+  Class       = sapply(strsplit(objectClass, "\\|"), knitr::combine_words, and = " or "),
+  Description = desc,
+  Source      = sapply(sourceURL, function(x) ifelse(is.na(x), x, "link"))
+)] |>
+  knitr::kable(caption = "List of module input objects and their description.") |>
+  kableExtra::column_spec(4, link = df_inputs$sourceURL) |>
+  kableExtra::kable_styling(latex_options = "scale_down", full_width = TRUE)
+```
 
 ## Module functioning
 [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.

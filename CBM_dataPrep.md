@@ -32,23 +32,147 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
-| Name | Class | Description | Source |
-|-----------------|-----------------|---------------------|-----------------|
-| masterRaster | SpatRaster | Raster of study area | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1zUyFH8k6Ef4c_GiWMInKbwAl6m6gvLJW) |
-| ecoLocator | SpatRaster | Canada’s ecozone as polygon features with ecozone IDs | [Canadian Soil information Service](http://sis.agr.gc.ca/cansis/nsdb/ecostrat/zone/ecozone_shp.zip) |
-| adminLocator | SpatRaster | Spatial data source of Canada's administrative boundary names | [Statistics Canada](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/files-fichiers/lpr_000a21a_e.zip) |
-| ageLocator | SpatRaster | Spatial data source of cohort ages or a single value to use for all cohorts | user provided, for SK: [Google Drive](https://drive.google.com/file/d/1ip4VGdKjPhQjElxJjHkM_1BoVM2C_sXs) |
-| ageDataYear | Numeric | Year that the ages in `ageLocator` represent | CBM_dataPrep_SK |
-| ageBacktrackSplit | Character | Optional. If backtracking ages, split the age layer by these `cohortDT` or `gcMeta` columns when interpolating ages | User Provided |
-| ageSpinupMin | Numeric | Minimum age for cohorts during spinup | CBM_dataPrep_SK |
-| gcIndexLocator | SpatRaster | Raster giving the growth curve value for each pixel | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1RWzETOXk0IbIUkSFvbPm46MGaFHgcjEr) |
-| cohortLocators | List | List of values or spatial data sources for additional columns in `cohortDT` | |
-| curveID | Character | Column(s) uniquely defining each growth curve in `cohortDT`, `userGcMeta`, and `userGcM3` | CBM_dataPrep_SK |
-| userGcMeta | Data table | User provided growth curve data | Growth curve metadata for CBM_vol2biomass | User provided, for SK: [Google Drive](https://drive.google.com/file/d/1ugECJVNkglSSQFVqnk5ayG6q38l6AWe9) |
-| gcMeta | Data table | Growth curve metadata | |
-| disturbanceRasters | List | Disturbance rasters for the study area for the duration of simulation | User provided, for SK: [Google Drive](https://drive.google.com/file/d/12YnuQYytjcBej0_kdodLchPg7z9LygCt) |
-| disturbanceSource | Character | Names of disturbance sources available to use. | default is NTEMS |
-| disturbanceMeta | Data table | Table defining the disturbance event types | User provided, for SK: [Google Drive](https://drive.google.com/file/d/12z25mHl7McRm1ee7V7dgtSHdLP8-QEZp) |
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<caption>List of module input objects and their description.</caption>
+ <thead>
+  <tr>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Description </th>
+   <th style="text-align:left;"> Source </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td style="text-align:left;"> masterRaster </td>
+   <td style="text-align:left;"> SpatRaster or character </td>
+   <td style="text-align:left;"> Raster template defining the study area. NA cells will be excluded from analysis. This can be provided as a SpatRaster or URL. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> adminLocator </td>
+   <td style="text-align:left;"> sf, SpatRaster, sourceID, URL, or character </td>
+   <td style="text-align:left;"> Canada administrative boundary name(s). This can be provided as a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ecoLocator </td>
+   <td style="text-align:left;"> sf, SpatRaster, sourceID, URL, or numeric </td>
+   <td style="text-align:left;"> Canada ecozone ID(s). This can be provided as a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageLocator </td>
+   <td style="text-align:left;"> sf, SpatRaster, sourceID, URL, or numeric </td>
+   <td style="text-align:left;"> Cohort ages at the simulation start year. This can be provided as a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageDataYear </td>
+   <td style="text-align:left;"> numeric </td>
+   <td style="text-align:left;"> Year that the ages in `ageLocator` represent. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageBacktrackSplit </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> Optional. If backtracking ages, split the age layer by these `cohortDT` or `gcMeta` columns when interpolating ages. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageSpinupMin </td>
+   <td style="text-align:left;"> numeric </td>
+   <td style="text-align:left;"> Minimum age for cohorts during spinup. Temporary fix to CBM_core issue #1: https://github.com/PredictiveEcology/CBM_core/issues/1 </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> gcIndexLocator </td>
+   <td style="text-align:left;"> sf, SpatRaster, or character </td>
+   <td style="text-align:left;"> Growth curve ID(s). This can be provided as a spatial object, a URL, or a single value for all cohorts. If provided, IDs will be added to the 'curveID' column of `cohortDT` and `curveID` will be set to 'curveID' </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> cohortLocators </td>
+   <td style="text-align:left;"> list </td>
+   <td style="text-align:left;"> Named list of data sources defining cohorts. Each item may be a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> CBMsourceIDs </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> `CBMutils::CBMsources` sourceID(s) to use as cohort locators. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> curveID </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> Column(s) uniquely defining each growth curve in `cohortDT` and `userGcMeta`. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> userGcMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Growth curve metadata. An input to CBM_vol2biomass. If provided, species names or LandR codes will be matched with known species get additional attributes. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> gcMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Growth curve metadata. An input to CBM_core. If provided, species names or LandR codes will be matched with known species get additional attributes. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> disturbanceMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table defining disturbance event types </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> disturbanceRasters </td>
+   <td style="text-align:left;"> list </td>
+   <td style="text-align:left;"> Set of spatial data sources containing locations of disturbance events for each year. List items must be named by disturbance event IDs found in `disturbanceMeta`. Within each event's list, items must be named by the 4 digit year the disturbances occured in. For example, event type 1 disturbance locations for 2025 can be accessed with `disturbanceRasters[["1"]][["2025"]]`. Each disturbance item can be one of the following: a terra SpatRaster layer, one or more raster file paths, or sf polygons. All non-NA areas will be considered events unless the 'sourceValue' column is set. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> disturbanceSource </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> Names of known disturbance sources to use. Can be one or more of: 'NTEMS'. NTEMS source: CA Forest Fires 1985-2020 and CA Forest Harvest 1985-2020 GeoTIFF layers. Hermosilla, T., M.A. Wulder, J.C. White, N.C. Coops, G.W. Hobart, L.B. Campbell, 2016. Mass data processing of time series Landsat imagery: pixels to data products for forest monitoring. International Journal of Digital Earth 9(11), 1035-1054 (Hermosilla et al. 2016). </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+</tbody>
+</table>
 
 ## Module functioning
 [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.
