@@ -97,15 +97,16 @@ Because growth curves can be identified by strata, multiple columns can be used 
 
 ## Outputs
 
-| Name | Class | Description |
-|------|-------|-------------|
-| standDT | Data table | Table of stand attributes. Stands can have 1 or more cohorts |
-| cohortDT | Data table | Table of cohort attributes |
-| userGcSPU | Data table | Table of growth curves and spatial unit combinations for each cohort |
-| userGcMeta | Data table | Growth curve metadata with additional species attributes |
-| gcMeta | Data table | Growth curve metadata |
-| disturbanceEvents | Data table | Table with disturbance events for each simulation year |
-| disturbanceMeta | Data table | Table defining disturbance event types |
+```{r outputs, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}
+df_outputs <- SpaDES.core::moduleOutputs(moduleName, "..")
+data.table::as.data.table(df_outputs)[, .(
+  Name        = objectName,
+  Class       = sapply(strsplit(objectClass, "\\|"), knitr::combine_words, and = " or "),
+  Description = desc
+)] |>
+  knitr::kable(caption = "List of module output objects and their description.") |>
+  kableExtra::kable_styling(latex_options = "scale_down", full_width = TRUE)
+```
 
 
 ## Links to other modules

@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-01"
+date: "Last updated: 2026-12-02"
 output:
   html_document:
     keep_md: yes
@@ -257,15 +257,63 @@ Because growth curves can be identified by strata, multiple columns can be used 
 
 ## Outputs
 
-| Name | Class | Description |
-|------|-------|-------------|
-| standDT | Data table | Table of stand attributes. Stands can have 1 or more cohorts |
-| cohortDT | Data table | Table of cohort attributes |
-| userGcSPU | Data table | Table of growth curves and spatial unit combinations for each cohort |
-| userGcMeta | Data table | Growth curve metadata with additional species attributes |
-| gcMeta | Data table | Growth curve metadata |
-| disturbanceEvents | Data table | Table with disturbance events for each simulation year |
-| disturbanceMeta | Data table | Table defining disturbance event types |
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<caption>List of module output objects and their description.</caption>
+ <thead>
+  <tr>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Description </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td style="text-align:left;"> standDT </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table of stand attributes. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> cohortDT </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table of cohort attributes. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageDataYear </td>
+   <td style="text-align:left;"> numeric </td>
+   <td style="text-align:left;"> Year that the ages in `ageLocator` represent. If `ageLocator` is a `CBMutils::CBMsources` sourceID this will be automatically set. Otherwise, if omitted, ages are assumed to represent the simulation start year. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> curveID </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> Column(s) uniquely defining each growth curve in `cohortDT` and `userGcMeta`. Defaults to the nmes of the columns created by `cohortLocators` and `CBMsourceIDs`. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> userGcLocations </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table of combinations of growth curve, admin location, and ecozone ID in `cohortDT`. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> userGcMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Growth curve metadata with additional species attributes. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> gcMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Growth curve metadata with additional species attributes. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> disturbanceMeta </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table defining `disturbanceEvents` event types. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> disturbanceEvents </td>
+   <td style="text-align:left;"> data.table </td>
+   <td style="text-align:left;"> Table of disturbance events. </td>
+  </tr>
+</tbody>
+</table>
 
 
 ## Links to other modules
