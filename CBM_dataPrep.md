@@ -174,6 +174,58 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 </tbody>
 </table>
 
+### Parameters
+
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<caption>List of module parameters and their description.</caption>
+ <thead>
+  <tr>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Default </th>
+   <th style="text-align:left;"> Range </th>
+   <th style="text-align:left;"> Description </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td style="text-align:left;"> saveRasters </td>
+   <td style="text-align:left;"> logical </td>
+   <td style="text-align:left;"> FALSE </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;"> Save rasters of inputs aligned to the `masterRaster` </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> ageBacktrack </td>
+   <td style="text-align:left;"> list </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;"> Age backtracking parameters </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> parallel.cores </td>
+   <td style="text-align:left;"> integer </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;"> Number of cores to use in parallel processing </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> parallel.chunkSize </td>
+   <td style="text-align:left;"> integer </td>
+   <td style="text-align:left;"> 25000 </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;"> Chunk size to use in parallel processing </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> .useCache </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> init </td>
+   <td style="text-align:left;">  </td>
+   <td style="text-align:left;"> Cache module events </td>
+  </tr>
+</tbody>
+</table>
+
 ## Module functioning
 [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.
 
