@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-02"
+date: "Last updated: 2026-12-03"
 output:
   html_document:
     keep_md: yes
@@ -32,7 +32,7 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
-<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<table class="table" style="margin-left: auto; margin-right: auto;">
 <caption>List of module input objects and their description.</caption>
  <thead>
   <tr>
@@ -176,7 +176,7 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ### Parameters
 
-<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<table class="table" style="margin-left: auto; margin-right: auto;">
 <caption>List of module parameters and their description.</caption>
  <thead>
   <tr>
@@ -257,7 +257,7 @@ Because growth curves can be identified by strata, multiple columns can be used 
 
 ## Outputs
 
-<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
+<table class="table" style="margin-left: auto; margin-right: auto;">
 <caption>List of module output objects and their description.</caption>
  <thead>
   <tr>
