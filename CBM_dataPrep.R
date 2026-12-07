@@ -7,7 +7,7 @@ defineModule(sim, list(
   keywords = NA,
   authors = c(
     person("Céline", "Boisvenue", email = "celine.boisvenue@nrcan-rncan.gc.ca", role = c("aut", "cre")),
-    person("Susan",  "Murray",    email = "murray.e.susan@gmail.com",           role = c("ctb"))
+    person("Susan",  "Murray",    email = "murray.e.susan@gmail.com",           role = c("aut"))
   ),
   childModules = character(0),
   version = list(CBM_dataPrep = "1.0.0.9000"),
