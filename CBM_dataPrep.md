@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-11"
+date: "Last updated: 2026-12-15"
 output:
   html_document:
     keep_md: yes
@@ -292,32 +292,34 @@ Inputs to this module can be provided by the user or output by another module su
 
 Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
 
-### `.inputObjects`
+### Events
+
+#### `.inputObjects`
 
 The following defaults are set in during this event:
 - Canada's administrative boundaries
 - Canada's ecozone boundaries
 - The growth `curveID`
 
-### `init`
+#### `init`
 
 This event schedules the first instance of the rest of the module's events.
 
-### `prepCohorts`
+#### `prepCohorts`
 
 This event projects, resamples, and crops spatially explicit inputs to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function. The inputs are processed into the two tables `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core).
 
 If the `ageLocator` data has an `ageDataYear` that differs from the simulation start year, the ages will be stepped forward or backward during this event.
 
-### `prepVol2Biomass`
+#### `prepVol2Biomass`
 
 This short event defines the unique growth curves that will be used in the [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module.
 
-### `MatchSpecies`
+#### `MatchSpecies`
 
 This event matches species in user provided data tables to get additional attributes. 
 
-### `readDisturbances`
+#### `readDisturbances`
 
 This event serves to process disturbance events for each simulation year into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Separating this process from the other events enables dynamic linkages to disturbance models. This is the only event in this module that is run more than once. 
 
