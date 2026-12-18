@@ -290,9 +290,9 @@ Inputs to this module can be provided by the user or output by another module su
 
 ## Module functioning
 
-Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
-
 ### Events
+
+Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
 
 #### `.inputObjects`
 
