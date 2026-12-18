@@ -23,16 +23,18 @@ This documentation is a work in progress. Potential discrepancies and omissions 
 - Susan Murray <murray.e.susan@gmail.com> [aut]
 
 ## Overview
-[CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) processes spatially explicit inputs for use in [CBM_vol2biomass](https://github.com/PredictiveEcology/CBM_vol2biomass.git) and [CBM_core](https://github.com/PredictiveEcology/CBM_core.git). In *SpaDES-speak*, it has two events, the `init` event (scheduled once) and the `readDisturbanceEvents` which processes disturbances (usually provided as rasters) into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core.git). [SpaDES](https://SpaDES.PredictiveEcology.org) was designed for spatially explicit modelling and provides a wide variety of tools to support it. [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) makes use of these tools. We use an example that simulates a scenario where remotely-sensed disturbances are simulated in the managed forests of Saskatchewan from 1985 to 2011, as described in @boisvenue2016 (scenario = time horizon + disturbances).
 
-## Background
-The default structure of [SpaDES](https://SpaDES.PredictiveEcology.org) modules has the [`.inputObjects`](https://predictiveecology.github.io/spadesCBM/lexicon.html#inputobjects) function, and in this function in [CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git), we make use of the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function, an important part of the [SpaDES](https://SpaDES.PredictiveEcology.org) toolkit (see the [SpaDES training manual](https://predictiveecology.org/training/_book/) for more details), enabling repeatable continuous workflows.
+[CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep) processes spatially explicit inputs for use in [CBM_core](https://github.com/PredictiveEcology/CBM_core) and its auxiliary modules such as [CBM_vol2biomass](https://github.com/PredictiveEcology/CBM_vol2biomass).
 
-This module reads in various spatially explicit Canada-wide rasters that are processed and cropped to our study area defining `masterRaster`. The characteristics (projection, resolution, etc.) of this [`masterRaster`](https://predictiveecology.github.io/spadesCBM/lexicon.html#masterRaster) are transferred to other rasters used in the simulation via the function [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html). All rasters are matched to the [`masterRaster`](https://predictiveecology.github.io/spadesCBM/lexicon.html#masterRaster) using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function. 
+### Background
+
+[SpaDES](https://SpaDES.PredictiveEcology.org) was designed for spatially explicit modelling and provides a wide variety of tools to support it. [ CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep) makes use of the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function which is an important part of the [SpaDES](https://SpaDES.PredictiveEcology.org) toolkit. See the [SpaDES training manual](https://predictiveecology.org/training/_book/) for more information on enabling repeatable continuous workflows.
 
 ## Inputs
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+Inputs to this module can be provided by the user or output by another module such as the study area specific data prep module [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK).
+
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module input objects and their description.</caption>
  <thead>
   <tr>
@@ -176,7 +178,7 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ### Parameters
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module parameters and their description.</caption>
  <thead>
   <tr>
@@ -226,24 +228,9 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 </tbody>
 </table>
 
-## Module functioning
-[CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.
-
-### `prepCohorts`
-This event reads in the study area's spatial inputs from [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK.git) and processes them into two tables, `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). 
-
-### `prepVol2Biomass`
-This short event defines the unique growth curves that will be used int he [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module based on [spatial units](https://predictiveecology.github.io/spadesCBM/lexicon.html#ecozone-vs-spatial-unit).
-
-### `MatchSpecies`
-Here the module matches species in user provided data tables to get additional attributes. 
-
-### `readDisturbances`
-This event serves to process disturbance events for each simulation year. Separating this processing from the other events enables dynamic linkages to disturbance models. However, in our example, disturbances are provided in the form of remotely-sensed disturbance rasters. This is the only event in this module that is run more than once. 
-
 ## Outputs
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module output objects and their description.</caption>
  <thead>
   <tr>
@@ -301,10 +288,46 @@ This event serves to process disturbance events for each simulation year. Separa
 </tbody>
 </table>
 
+## Module functioning
+
+### Events
+
+Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+#### `.inputObjects`
+
+The following defaults are set in during this event:
+- Canada's administrative boundaries
+- Canada's ecozone boundaries
+- The growth `curveID`
+
+#### `init`
+
+This event schedules the first instance of the rest of the module's events.
+
+#### `prepCohorts`
+
+This event projects, resamples, and crops spatially explicit inputs to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function. The inputs are processed into the two tables `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core).
+
+If the `ageLocator` data has an `ageDataYear` that differs from the simulation start year, the ages will be stepped forward or backward during this event.
+
+#### `prepVol2Biomass`
+
+This short event defines the unique growth curves that will be used in the [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module.
+
+#### `MatchSpecies`
+
+This event matches species in user provided data tables to get additional attributes. 
+
+#### `readDisturbances`
+
+This event serves to process disturbance events for each simulation year into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Separating this process from the other events enables dynamic linkages to disturbance models. This is the only event in this module that is run more than once. 
+
+Settings `disturbanceSource` to "NTEMS" will cause the module to read in the 1985-2020 NTEMS remotely-sensed fire and harvest disturbance rasters.
 
 ## Links to other modules
 
+- [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK)
 - [CBM_defaults](https://github.com/PredictiveEcology/CBM_defaults)
 - [CBM_vol2biomass](https://github.com/PredictiveEcology/CBM_vol2biomass)
-- [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK)
 - [CBM_core](https://github.com/PredictiveEcology/CBM_core)
