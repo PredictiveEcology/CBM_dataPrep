@@ -70,6 +70,9 @@ defineModule(sim, list(
       objectName = "studyArea", objectClass = "sf|sfc|SpatVector",
       desc = "Polygon defining the buffered study area. Set from `studyAreaReporting` if not already set."),
     expectsInput(
+      objectName = "rasterToMatch", objectClass = "SpatRaster",
+      desc = "Raster defining the buffered study area. Set from `studyArea` if not already set."),
+    expectsInput(
       objectName  = "ageLocator",
       objectClass = "sf|SpatRaster|sourceID|URL|numeric",
       desc = paste(
@@ -830,11 +833,19 @@ ReadDisturbancesNTEMS <- function(sim){
     )
   }
 
-  # Set studyArea
-  if (is.null(sim$studyArea)){
+  # Set studyArea and rasterToMatch
+  moduleInputs <- SpaDES.core::moduleMetadata(sim)$inputObjects
+
+  if (is.null(sim$studyArea) & "studyArea" %in% moduleInputs$objectName){
     sim$studyArea <- SpaDES.core::studyAreaFromReporting(
       sim$studyAreaReporting,
       modules = SpaDES.core::modules(sim)
+    )
+  }
+  if (is.null(sim$rasterToMatch) & "rasterToMatch" %in% moduleInputs$objectName){
+    sim$rasterToMatch <- studyAreaRasterize(
+      sim$studyArea,
+      template = sim$masterRaster
     )
   }
 
