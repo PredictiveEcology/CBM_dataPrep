@@ -24,7 +24,7 @@ test_that("Module: set masterRaster", {
     setupProjectTest(
       projectName          = "masterRaster-missing",
       times                = list(start = 2026, end = 2026),
-      studyAreaReporting   = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
+      studyAreaPolygon     = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
     ) |> SpaDES.core::simInitAndSpades2()
   )
 
@@ -34,16 +34,23 @@ test_that("Module: set masterRaster", {
   simTest <- setupProjectTest(
     projectName          = "masterRaster-template",
     times                = list(start = 2026, end = 2026),
+    studyAreaPolygon     = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
     masterRasterTemplate = terra::rast(
       crs        = "EPSG:3979",
       extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716185),
       resolution = 30,
       vals       = 1
-    ),
-    studyAreaReporting   = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000))
+    )
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_equal(sf::st_area(simTest$studyAreaReporting), sf::st_area(simTest$studyAreaPolygon), tolerance = 0.1)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, simTest$studyAreaReporting, sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs("EPSG:3979"))
@@ -56,17 +63,54 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "NS")
   expect_setequal(simTest$standDT$eco_id,                     7)
 
+  ## Test: studyAreaPolygon can be sfc
+  simTest <- setupProjectTest(
+    projectName          = "masterRaster-template",
+    times                = list(start = 2026, end = 2026),
+    studyAreaPolygon     = sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000),
+    masterRasterTemplate = terra::rast(
+      crs        = "EPSG:3979",
+      extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716185),
+      resolution = 30,
+      vals       = 1
+    )
+  ) |> SpaDES.core::simInitAndSpades2()
+
+  expect_is(simTest$studyAreaReporting, "sf")
+
+  ## Test: studyAreaPolygon can be SpatVector
+  simTest <- setupProjectTest(
+    projectName          = "masterRaster-template",
+    times                = list(start = 2026, end = 2026),
+    studyAreaPolygon     = terra::vect(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
+    masterRasterTemplate = terra::rast(
+      crs        = "EPSG:3979",
+      extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716185),
+      resolution = 30,
+      vals       = 1
+    )
+  ) |> SpaDES.core::simInitAndSpades2()
+
+  expect_is(simTest$studyAreaReporting, "sf")
+
 
   ## masterRasterTemplate as data source ----
 
   simTest <- setupProjectTest(
     projectName          = "masterRaster-dataSource",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    studyAreaReporting   = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000))
+    studyAreaPolygon     = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
+    masterRasterTemplate = "SCANFI"
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_equal(sf::st_area(simTest$studyAreaReporting), sf::st_area(simTest$studyAreaPolygon), tolerance = 0.1)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, simTest$studyAreaReporting, sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -84,8 +128,8 @@ test_that("Module: set masterRaster", {
     setupProjectTest(
       projectName          = "masterRaster-dataSource-invalid",
       times                = list(start = 2026, end = 2026),
-      masterRasterTemplate = "invalidTemplate",
-      studyAreaAdmin       = "SK"
+      studyAreaAdmin       = "SK",
+      masterRasterTemplate = "invalidTemplate"
     ) |> SpaDES.core::simInitAndSpades2(),
     "invalidTemplate"
   )
@@ -96,12 +140,19 @@ test_that("Module: set masterRaster", {
   simTest <- setupProjectTest(
     projectName          = "masterRaster-res",
     times                = list(start = 2026, end = 2026),
+    studyAreaPolygon     = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
     masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 240,
-    studyAreaReporting   = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000))
+    masterRasterRes      = 240
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_equal(sf::st_area(simTest$studyAreaReporting), sf::st_area(simTest$studyAreaPolygon), tolerance = 0.1)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, simTest$studyAreaReporting, sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -119,9 +170,9 @@ test_that("Module: set masterRaster", {
     setupProjectTest(
       projectName          = "masterRaster-res-invalid",
       times                = list(start = 2026, end = 2026),
+      studyAreaPolygon     = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000)),
       masterRasterTemplate = "SCANFI",
-      masterRasterRes      = 250,
-      studyAreaReporting   = sf::st_sf(sf::st_buffer(sf::st_sfc(sf::st_point(c(-63.57688, 44.64269)), crs = 4326), 1000))
+      masterRasterRes      = 250
     ) |> SpaDES.core::simInitAndSpades2(),
     "resolution"
   )
@@ -132,11 +183,21 @@ test_that("Module: set masterRaster", {
   simTest <- setupProjectTest(
     projectName          = "masterRaster-admin-name",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    studyAreaAdmin       = "Prince Edward Island"
+    studyAreaAdmin       = "Prince Edward Island",
+    masterRasterTemplate = "SCANFI"
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
+  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
+  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
+  expect_equal(as.numeric(sf::st_area(simTest$studyAreaReporting)), 8948051787, tolerance = 100, scale = 1)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, simTest$studyAreaReporting, sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -149,18 +210,12 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "PE")
   expect_setequal(simTest$standDT$eco_id,                     7)
 
-  expect_is(simTest$studyAreaReporting, "sf")
-  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
-  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
-  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
-  expect_equal(as.numeric(sf::st_area(simTest$studyAreaReporting)), 8948051787, tolerance = 100, scale = 1)
-
   # Try using abbreviation
   simTestEquiv <- setupProjectTest(
     projectName          = "masterRaster-admin-abbrev",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    studyAreaAdmin       = "PE"
+    studyAreaAdmin       = "PE",
+    masterRasterTemplate = "SCANFI"
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_true(terra::compareGeom(simTestEquiv$masterRaster, simTest$masterRaster))
@@ -171,8 +226,8 @@ test_that("Module: set masterRaster", {
     setupProjectTest(
       projectName          = "masterRaster-admin-name-invalid",
       times                = list(start = 2026, end = 2026),
-      masterRasterTemplate = "SCANFI",
-      studyAreaAdmin       = "USA"
+      studyAreaAdmin       = "USA",
+      masterRasterTemplate = "SCANFI"
     ) |> SpaDES.core::simInitAndSpades2(),
     "studyAreaAdmin"
   )
@@ -183,12 +238,22 @@ test_that("Module: set masterRaster", {
   simTest <- setupProjectTest(
     projectName          = "masterRaster-admin-multi",
     times                = list(start = 2026, end = 2026),
+    studyAreaAdmin       = c("Nova Scotia", "Prince Edward Island"),
     masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 3000,
-    studyAreaAdmin       = c("Nova Scotia", "Prince Edward Island")
+    masterRasterRes      = 3000
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
+  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
+  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
+  expect_equal(sum(as.numeric(sf::st_area(simTest$studyAreaReporting))), 84629730786, tolerance = 100, scale = 1)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, sf::st_union(simTest$studyAreaReporting), sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -200,24 +265,27 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("NS", "PE"))
   expect_setequal(unique(simTest$standDT$eco_id),              7)
 
-  expect_is(simTest$studyAreaReporting, "sf")
-  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
-  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
-  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
-  expect_equal(sum(as.numeric(sf::st_area(simTest$studyAreaReporting))), 84629730786, tolerance = 100, scale = 1)
-
 
   ## masterRasterTemplate with studyAreaEco ----
 
   simTest <- setupProjectTest(
     projectName          = "masterRaster-eco-id",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 3000,
     studyAreaEco         = 7,
+    masterRasterTemplate = "SCANFI",
+    masterRasterRes      = 3000
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
+  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
+  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, sf::st_union(simTest$studyAreaReporting), sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -230,18 +298,13 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("NS", "PE", "NB", "QC"))
   expect_setequal(simTest$standDT$eco_id,                     7)
 
-  expect_is(simTest$studyAreaReporting, "sf")
-  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
-  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
-  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
-
   # Try using ecozone name
   simTestEquiv <- setupProjectTest(
     projectName          = "masterRaster-eco-name",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 3000,
     studyAreaEco         = "Atlantic Maritime",
+    masterRasterTemplate = "SCANFI",
+    masterRasterRes      = 3000
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_true(terra::compareGeom(simTestEquiv$masterRaster, simTest$masterRaster))
@@ -252,8 +315,8 @@ test_that("Module: set masterRaster", {
     setupProjectTest(
       projectName          = "masterRaster-eco-id",
       times                = list(start = 2026, end = 2026),
-      masterRasterTemplate = "SCANFI",
-      studyAreaEco         = "USA"
+      studyAreaEco         = "USA",
+      masterRasterTemplate = "SCANFI"
     ) |> SpaDES.core::simInitAndSpades2(),
     "studyAreaEco"
   )
@@ -264,12 +327,21 @@ test_that("Module: set masterRaster", {
   simTest <- setupProjectTest(
     projectName          = "masterRaster-eco-multi",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 3000,
     studyAreaEco         = c(13, 14),
+    masterRasterTemplate = "SCANFI",
+    masterRasterRes      = 3000
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
+  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
+  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, sf::st_union(simTest$studyAreaReporting), sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -282,24 +354,28 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("BC", "AB", "YT"))
   expect_setequal(simTest$standDT$eco_id,                     c(13, 14))
 
-  expect_is(simTest$studyAreaReporting, "sf")
-  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
-  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
-  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
-
 
   ## masterRasterTemplate with studyAreaAdmin and studyAreaEco ----
 
   simTest <- setupProjectTest(
     projectName          = "masterRaster-admin-eco",
     times                = list(start = 2026, end = 2026),
-    masterRasterTemplate = "SCANFI",
-    masterRasterRes      = 3000,
     studyAreaAdmin       = "Quebec",
     studyAreaEco         = 7,
+    masterRasterTemplate = "SCANFI",
+    masterRasterRes      = 3000
   ) |> SpaDES.core::simInitAndSpades2()
 
   expect_s4_class(simTest, "simList")
+
+  expect_is(simTest$studyAreaReporting, "sf")
+  expect_equal(terra::crs(simTest$studyAreaReporting), terra::crs(simTest$masterRaster))
+  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
+  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
+  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
+
+  expect_is(simTest$studyArea, "sf")
+  expect_true(sf::st_equals(simTest$studyArea, simTest$studyAreaReporting, sparse = FALSE))
 
   expect_is(simTest$masterRaster, "SpatRaster")
   expect_equal(terra::crs(simTest$masterRaster), terra::crs(studyAreaRasterTemplate("SCANFI")))
@@ -312,19 +388,14 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("QC"))
   expect_setequal(simTest$standDT$eco_id,                     7)
 
-  expect_is(simTest$studyAreaReporting, "sf")
-  expect_setequal(simTest$studyAreaReporting$admin_name,   as.character(simTest$standDT$admin_name))
-  expect_setequal(simTest$studyAreaReporting$admin_abbrev, as.character(simTest$standDT$admin_abbrev))
-  expect_setequal(simTest$studyAreaReporting$eco_id,       simTest$standDT$eco_id)
-
   # Expect error: no admin and ecozone overlap
   expect_error(
     setupProjectTest(
       projectName          = "masterRaster-admin-eco-invalid",
       times                = list(start = 2026, end = 2026),
-      masterRasterTemplate = "SCANFI",
       studyAreaAdmin       = "SK",
-      studyAreaEco         = 7
+      studyAreaEco         = 7,
+      masterRasterTemplate = "SCANFI"
     ) |> SpaDES.core::simInitAndSpades2(),
     "overlap"
   )

@@ -17,6 +17,7 @@ defineModule(sim, list(
   documentation = list("CBM_dataPrep.Rmd"),
   loadOrder = list(after = c("CBM_defaults"), before = c("CBM_vol2biomass", "CBM_core")),
   reqdPkgs = list(
+    "SpaDES.core (>=3.3.0)",
     "data.table", "RSQLite", "sf", "terra", "exactextractr", "gstat",
     "reproducible (>=2.1.2)", "digest", "googledrive",
     "PredictiveEcology/CBMutils@development (>=2.5.1)"
@@ -26,34 +27,48 @@ defineModule(sim, list(
     defineParameter("ageBacktrack", "list", NA, NA, NA, "Age backtracking parameters"),
     defineParameter("parallel.cores",     "integer",     NA, NA, NA, "Number of cores to use in parallel processing"),
     defineParameter("parallel.chunkSize", "integer", 25000L, NA, NA, "Chunk size to use in parallel processing"),
-    defineParameter(".useCache", "character", "init", NA, NA, "Cache module events")
+    defineParameter(".useCache", "character", "init", NA, NA, "Cache module events"),
+    defineParameter(".studyAreaExpectsBuffer", "numeric", 0, 0, NA, "Study area minimum buffer distance")
   ),
   inputObjects = bindrows(
     expectsInput(
       objectName = "masterRaster", objectClass = "SpatRaster|character",
       desc = paste(
-        "Raster template defining the study area. NA cells will be excluded from analysis.",
+        "Raster template defining the study area for reporting. NA cells will be excluded from analysis.",
         "This can be provided as a SpatRaster or URL.",
-        "Provide this or `masterRasterTemplate` and `studyAreaReporting`."
-      )),
+        "Provide this or `masterRasterTemplate` and `studyAreaReporting` or inputs that can generate `studyAreaReporting`.")),
+    expectsInput(
+      objectName = "studyAreaReporting", objectClass = "sf|sfc|SpatVector",
+      desc = paste(
+        "Polygon defining the study area for reporting in the CRS of `masterRaster` or `masterRasterTemplate`.",
+        "Can be used to create `masterRaster` with `masterRasterTemplate`.",
+        "Otherwise defaults to the footprint of `masterRaster`.")),
+    expectsInput(
+      objectName = "studyAreaPolygon", objectClass = "sf|sfc|SpatVector",
+      desc = paste(
+        "Polygon defining the study area for reporting in any CRS.",
+        "Can be used to automatically set `studyAreaReporting` with the CRS of `masterRaster` or `masterRasterTemplate`.")),
+    expectsInput(
+      objectName = "studyAreaAdmin", objectClass = "character",
+      desc = paste(
+        "Canada province or territory name or 2 character abbreviation.",
+        "Can be used to create `studyAreaPolygon` using administrative boundaries.")),
+    expectsInput(
+      objectName = "studyAreaEco", objectClass = "character|numeric",
+      desc = paste(
+        "Canada ecozone name(s) or ID(s).",
+        "Can be used to create `studyAreaPolygon` using ecozone boundaries.")),
     expectsInput(
       objectName = "masterRasterTemplate", objectClass = "character|SpatRaster",
       desc = paste(
         "Raster template used to create `masterRaster`.",
-        "Can be a data provider source name (e.g. 'SCANFI') or a SpatRaster."
-      )),
+        "Can be a data provider source name (e.g. 'SCANFI') or a SpatRaster.")),
     expectsInput(
       objectName = "masterRasterRes", objectClass = "numeric",
       desc = "`masterRaster` resolution if created with `masterRasterTemplate`"),
     expectsInput(
-      objectName = "studyAreaReporting", objectClass = "character",
-      desc = "Polygon defining the study area. Provide this or `studyAreaAdmin` and/or`studyAreaEco`."),
-    expectsInput(
-      objectName = "studyAreaAdmin", objectClass = "character",
-      desc = "Canada province or territory name or 2 character abbreviation used to set `studyAreaReporting`."),
-    expectsInput(
-      objectName = "studyAreaEco", objectClass = "character|numeric",
-      desc = "Canada ecozone name(s) or ID(s) used to set `studyAreaReporting`."),
+      objectName = "studyArea", objectClass = "sf|sfc|SpatVector",
+      desc = "Polygon defining the buffered study area. Set from `studyAreaReporting` if not already set."),
     expectsInput(
       objectName  = "ageLocator",
       objectClass = "sf|SpatRaster|sourceID|URL|numeric",
@@ -757,6 +772,7 @@ ReadDisturbancesNTEMS <- function(sim){
 
 .inputObjects <- function(sim){
 
+  # Read masterRaster from URL
   if (isURL(sim$masterRaster)){
     sim$masterRaster <- reproducible::prepInputs(
       destinationPath = inputPath(sim),
@@ -765,41 +781,60 @@ ReadDisturbancesNTEMS <- function(sim){
     )
   }
 
-  # Set studyAreaReporting
-  if (is.null(sim$studyAreaReporting)){
+  # Set masterRasterCRS
+  # Get masterRasterTemplate from data source
+  if (!is.null(sim$masterRaster)){
+    masterRasterCRS <- terra::crs(sim$masterRaster)
 
-    if (is.null(sim$studyAreaAdmin) & is.null(sim$studyAreaEco)){
-
-      if (!is.null(sim$masterRaster)){
-        sim$studyAreaReporting <- sf::st_sf(
-          geometry = sf::st_as_sfc(sf::st_bbox(sim$masterRaster)))
-
-      }else stop("Provide `studyAreaReporting` or `studyAreaAdmin` and/or `studyAreaEco`")
-    }
-
-    if (is.null(sim$studyAreaReporting)){
-      sim$studyAreaReporting <- studyAreas(
-        dataPath(sim),
-        studyAreaAdmin = sim$studyAreaAdmin,
-        studyAreaEco   = sim$studyAreaEco
-      )
-    }
-  }
-
-  # Set masterRaster
-  if (is.null(sim$masterRaster)){
-
-    if (is.null(sim$masterRasterTemplate)) stop("Provide `masterRaster` or `masterRasterTemplate`")
+  }else if (!is.null(sim$masterRasterTemplate)){
 
     masterRasterTemplate <- sim$masterRasterTemplate
     if (is.character(masterRasterTemplate) && length(masterRasterTemplate) == 1){
       masterRasterTemplate <- studyAreaRasterTemplate(masterRasterTemplate)
     }
 
+    masterRasterCRS <- terra::crs(masterRasterTemplate)
+
+  }else stop("Provide `masterRaster` or `masterRasterTemplate`")
+
+  # Set studyAreaPolygon
+  if (is.null(sim$studyAreaPolygon) & (!is.null(sim$studyAreaAdmin) | !is.null(sim$studyAreaEco))){
+    sim$studyAreaPolygon <- studyAreas(
+      dataPath(sim),
+      studyAreaAdmin = sim$studyAreaAdmin,
+      studyAreaEco   = sim$studyAreaEco
+    )
+  }
+
+  # Set studyAreaReporting
+  if (is.null(sim$studyAreaReporting)){
+
+    if (!is.null(sim$studyAreaPolygon)){
+      sim$studyAreaReporting <- sf::st_transform(
+        sf::st_as_sf(sim$studyAreaPolygon), masterRasterCRS)
+
+    }else if (!is.null(sim$masterRaster)){
+      sim$studyAreaReporting <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(sim$masterRaster)))
+
+    }else stop(
+      "If using `masterRasterTemplate`, ",
+      "Provide `studyAreaReporting`, `studyAreaPolygon`, or `studyAreaAdmin` and/or `studyAreaEco`")
+  }
+
+  # Set masterRaster from masterRasterTemplate
+  if (is.null(sim$masterRaster)){
     sim$masterRaster <- studyAreaRasterize(
       sim$studyAreaReporting,
       template = masterRasterTemplate,
       res      = sim$masterRasterRes
+    )
+  }
+
+  # Set studyArea
+  if (is.null(sim$studyArea)){
+    sim$studyArea <- SpaDES.core::studyAreaFromReporting(
+      sim$studyAreaReporting,
+      modules = SpaDES.core::modules(sim)
     )
   }
 
