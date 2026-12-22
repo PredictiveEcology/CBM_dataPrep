@@ -52,12 +52,12 @@ defineModule(sim, list(
       objectName = "studyAreaAdmin", objectClass = "character",
       desc = paste(
         "Canada province or territory name or 2 character abbreviation.",
-        "Can be used to create `studyAreaReporting` using an administrative boundary.")),
+        "Can be used to create `studyAreaPolygon` using administrative boundaries.")),
     expectsInput(
       objectName = "studyAreaEco", objectClass = "character|numeric",
       desc = paste(
         "Canada ecozone name(s) or ID(s).",
-        "Can be used to create `studyAreaReporting` using ecozone boundaries.")),
+        "Can be used to create `studyAreaPolygon` using ecozone boundaries.")),
     expectsInput(
       objectName = "masterRasterTemplate", objectClass = "character|SpatRaster",
       desc = paste(
@@ -772,9 +772,6 @@ ReadDisturbancesNTEMS <- function(sim){
 
 .inputObjects <- function(sim){
 
-  if (is.null(sim$masterRaster) & is.null(sim$masterRasterTemplate)) stop(
-    "Provide `masterRaster` or `masterRasterTemplate`")
-
   # Read masterRaster from URL
   if (isURL(sim$masterRaster)){
     sim$masterRaster <- reproducible::prepInputs(
@@ -784,48 +781,53 @@ ReadDisturbancesNTEMS <- function(sim){
     )
   }
 
-  # Get masterRasterTemplate
-  ## Set as masterRaster temporarily for easy access to CRS
-  if (is.null(sim$masterRaster) & !is.null(sim$masterRasterTemplate)){
-    sim$masterRaster <- sim$masterRasterTemplate
-    if (is.character(sim$masterRaster) && length(sim$masterRaster) == 1){
-      sim$masterRaster <- studyAreaRasterTemplate(sim$masterRaster)
+  # Set masterRasterCRS
+  # Get masterRasterTemplate from data source
+  if (!is.null(sim$masterRaster)){
+    masterRasterCRS <- terra::crs(sim$masterRaster)
+
+  }else if (!is.null(sim$masterRasterTemplate)){
+
+    masterRasterTemplate <- sim$masterRasterTemplate
+    if (is.character(masterRasterTemplate) && length(masterRasterTemplate) == 1){
+      masterRasterTemplate <- studyAreaRasterTemplate(masterRasterTemplate)
     }
+
+    masterRasterCRS <- terra::crs(masterRasterTemplate)
+
+  }else stop("Provide `masterRaster` or `masterRasterTemplate`")
+
+  # Set studyAreaPolygon
+  if (is.null(sim$studyAreaPolygon) & (!is.null(sim$studyAreaAdmin) | !is.null(sim$studyAreaEco))){
+    sim$studyAreaPolygon <- studyAreas(
+      dataPath(sim),
+      studyAreaAdmin = sim$studyAreaAdmin,
+      studyAreaEco   = sim$studyAreaEco
+    )
   }
 
   # Set studyAreaReporting
   if (is.null(sim$studyAreaReporting)){
 
-    studyAreaPolygon <- sim$studyAreaPolygon
+    if (!is.null(sim$studyAreaPolygon)){
+      sim$studyAreaReporting <- sf::st_transform(
+        sf::st_as_sf(sim$studyAreaPolygon), masterRasterCRS)
 
-    if (is.null(studyAreaPolygon)){
+    }else if (!is.null(sim$masterRaster)){
+      sim$studyAreaReporting <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(sim$masterRaster)))
 
-      if (is.null(sim$studyAreaAdmin) & is.null(sim$studyAreaEco)) stop(
-        "Provide `studyAreaReporting`, `studyAreaPolygon`, or `studyAreaAdmin` and/or `studyAreaEco`")
-
-      studyAreaPolygon <- studyAreas(
-        dataPath(sim),
-        studyAreaAdmin = sim$studyAreaAdmin,
-        studyAreaEco   = sim$studyAreaEco
-      )
-    }
-
-    sim$studyAreaReporting <- sf::st_transform(
-      sf::st_as_sf(studyAreaPolygon), sf::st_crs(sim$masterRaster))
+    }else stop(
+      "If using `masterRasterTemplate`, ",
+      "Provide `studyAreaReporting`, `studyAreaPolygon`, or `studyAreaAdmin` and/or `studyAreaEco`")
   }
 
   # Set masterRaster from masterRasterTemplate
-  if (!is.null(sim$masterRasterTemplate)){
+  if (is.null(sim$masterRaster)){
     sim$masterRaster <- studyAreaRasterize(
       sim$studyAreaReporting,
-      template = sim$masterRaster,
+      template = masterRasterTemplate,
       res      = sim$masterRasterRes
     )
-  }
-
-  # Set studyAreaReporting from masterRaster
-  if (is.null(sim$studyAreaReporting)){
-    sim$studyAreaReporting <- sf::st_sf(geometry = sf::st_as_sfc(sf::st_bbox(sim$masterRaster)))
   }
 
   # Set studyArea
