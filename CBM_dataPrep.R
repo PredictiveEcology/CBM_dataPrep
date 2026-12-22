@@ -834,19 +834,21 @@ ReadDisturbancesNTEMS <- function(sim){
   }
 
   # Set studyArea and rasterToMatch
-  moduleInputs <- SpaDES.core::moduleMetadata(sim)$inputObjects
-
-  if (is.null(sim$studyArea) & "studyArea" %in% moduleInputs$objectName){
+  if (is.null(sim$studyArea)){
     sim$studyArea <- SpaDES.core::studyAreaFromReporting(
       sim$studyAreaReporting,
       modules = SpaDES.core::modules(sim)
     )
   }
-  if (is.null(sim$rasterToMatch) & "rasterToMatch" %in% moduleInputs$objectName){
-    sim$rasterToMatch <- studyAreaRasterize(
-      sim$studyArea,
-      template = sim$masterRaster
-    )
+  if (is.null(sim$rasterToMatch)){
+    if (isTRUE(attr(sim$studyArea, "buffer") == 0)){
+      sim$rasterToMatch <- sim$masterRaster
+    }else{
+      sim$rasterToMatch <- studyAreaRasterize(
+        sim$studyArea,
+        template = sim$masterRaster
+      )
+    }
   }
 
   # Growth curve ID
