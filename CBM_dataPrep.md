@@ -228,6 +228,43 @@ Inputs to this module can be provided by the user or output by another module su
 </tbody>
 </table>
 
+## Module functioning
+
+### Events
+
+Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+#### `.inputObjects`
+
+The following defaults are set in during this event:
+- Canada's administrative boundaries
+- Canada's ecozone boundaries
+- The growth `curveID`
+
+#### `init`
+
+This event schedules the first instance of the rest of the module's events.
+
+#### `prepCohorts`
+
+This event projects, resamples, and crops spatially explicit inputs to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function. The inputs are processed into the two tables `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core).
+
+If the `ageLocator` data has an `ageDataYear` that differs from the simulation start year, the ages will be stepped forward or backward during this event.
+
+#### `prepVol2Biomass`
+
+This short event defines the unique growth curves that will be used in the [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module.
+
+#### `MatchSpecies`
+
+This event matches species in user provided data tables to get additional attributes. 
+
+#### `readDisturbances`
+
+This event serves to process disturbance events for each simulation year into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Separating this process from the other events enables dynamic linkages to disturbance models. This is the only event in this module that is run more than once. 
+
+Settings `disturbanceSource` to "NTEMS" will cause the module to read in the 1985-2020 NTEMS remotely-sensed fire and harvest disturbance rasters.
+
 ## Outputs
 
 <table class="table" style="color: black; margin-left: auto; margin-right: auto;">
@@ -287,43 +324,6 @@ Inputs to this module can be provided by the user or output by another module su
   </tr>
 </tbody>
 </table>
-
-## Module functioning
-
-### Events
-
-Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
-
-#### `.inputObjects`
-
-The following defaults are set in during this event:
-- Canada's administrative boundaries
-- Canada's ecozone boundaries
-- The growth `curveID`
-
-#### `init`
-
-This event schedules the first instance of the rest of the module's events.
-
-#### `prepCohorts`
-
-This event projects, resamples, and crops spatially explicit inputs to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function. The inputs are processed into the two tables `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core).
-
-If the `ageLocator` data has an `ageDataYear` that differs from the simulation start year, the ages will be stepped forward or backward during this event.
-
-#### `prepVol2Biomass`
-
-This short event defines the unique growth curves that will be used in the [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module.
-
-#### `MatchSpecies`
-
-This event matches species in user provided data tables to get additional attributes. 
-
-#### `readDisturbances`
-
-This event serves to process disturbance events for each simulation year into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Separating this process from the other events enables dynamic linkages to disturbance models. This is the only event in this module that is run more than once. 
-
-Settings `disturbanceSource` to "NTEMS" will cause the module to read in the 1985-2020 NTEMS remotely-sensed fire and harvest disturbance rasters.
 
 ## Links to other modules
 

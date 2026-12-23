@@ -68,19 +68,6 @@ data.table::as.data.table(df_params)[, .(
   kableExtra::kable_styling(latex_options = "scale_down", full_width = TRUE)
 ```
 
-## Outputs
-
-```{r outputs, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}
-df_outputs <- SpaDES.core::moduleOutputs(moduleName, "..")
-data.table::as.data.table(df_outputs)[, .(
-  Name        = objectName,
-  Class       = sapply(strsplit(objectClass, "\\|"), knitr::combine_words, and = " or "),
-  Description = desc
-)] |>
-  knitr::kable(caption = "List of module output objects and their description.") |>
-  kableExtra::kable_styling(latex_options = "scale_down", full_width = TRUE)
-```
-
 ## Module functioning
 
 ### Events
@@ -117,6 +104,19 @@ This event matches species in user provided data tables to get additional attrib
 This event serves to process disturbance events for each simulation year into a table format used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Separating this process from the other events enables dynamic linkages to disturbance models. This is the only event in this module that is run more than once. 
 
 Settings `disturbanceSource` to "NTEMS" will cause the module to read in the 1985-2020 NTEMS remotely-sensed fire and harvest disturbance rasters.
+
+## Outputs
+
+```{r outputs, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}
+df_outputs <- SpaDES.core::moduleOutputs(moduleName, "..")
+data.table::as.data.table(df_outputs)[, .(
+  Name        = objectName,
+  Class       = sapply(strsplit(objectClass, "\\|"), knitr::combine_words, and = " or "),
+  Description = desc
+)] |>
+  knitr::kable(caption = "List of module output objects and their description.") |>
+  kableExtra::kable_styling(latex_options = "scale_down", full_width = TRUE)
+```
 
 ## Links to other modules
 
