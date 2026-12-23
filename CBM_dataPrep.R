@@ -92,10 +92,11 @@ defineModule(sim, list(
         "If provided, species names or LandR codes will be matched with known species get additional attributes.")),
     expectsInput(
       objectName = "disturbanceMeta", objectClass = "data.table",
-      desc = "Table defining disturbance event types",
+      desc = "Table defining disturbance event types.",
       columns = c(
         eventID          = "Event type ID",
         name             = "Disturbance name (e.g. 'Wildfire').",
+        priority         = "Optional. Event priority if multiple events affect the same pixel and only one should occur.",
         sourceValue      = "Optional. Value in `disturbanceRasters` to include as events",
         sourceDelay      = "Optional. Delay (in years) of when the `disturbanceRasters` will take effect",
         sourceObjectName = "Optional. Name of the object in the `simList` to retrieve the `disturbanceRasters` from annually."
@@ -119,7 +120,12 @@ defineModule(sim, list(
           "Hermosilla, T., M.A. Wulder, J.C. White, N.C. Coops, G.W. Hobart, L.B. Campbell, 2016.",
           "Mass data processing of time series Landsat imagery: pixels to data products for forest monitoring.",
           "International Journal of Digital Earth 9(11), 1035-1054 (Hermosilla et al. 2016)."
-      ))
+      )),
+    expectsInput(
+      objectName = "disturbanceEvents", objectClass = "data.table",
+      desc = paste(
+        "Optional. Table of disturbance events.",
+        "If provided, processed disturbances will be appended to this table.")),
   ),
   outputObjects = bindrows(
     createsOutput(
@@ -175,7 +181,7 @@ defineModule(sim, list(
       )),
     createsOutput(
       objectName = "disturbanceMeta", objectClass = "data.table",
-      desc = "Table defining `disturbanceEvents` event types."),
+      desc = "Table defining disturbance event types."),
     createsOutput(
       objectName = "disturbanceEvents", objectClass = "data.table",
       desc = "Table of disturbance events.")
@@ -657,58 +663,91 @@ ReadDisturbances <- function(sim, year = time(sim)){
 
   # Summarize year events into a table
   distRasts <- distRasts[!sapply(distRasts, is.null)]
-  if (length(distRasts) == 0) return(invisible(sim))
 
-  if (is.null(names(distRasts)))    stop("disturbanceRasters list names must be disturbance event IDs")
-  if (any(is.na(names(distRasts)))) stop("disturbanceRasters list names contains NAs")
-  if (any(names(distRasts) == ""))  stop("disturbanceRasters list names contains empty strings")
+  # Add disturbances to disturbanceEvents
+  if (length(distRasts) > 0){
 
-  eventIDs <- suppressWarnings(tryCatch(
-    as.integer(names(distRasts)),
-    error = function(e) stop("disturbanceRasters list names must be coercible to integer")))
+    if (is.null(names(distRasts)))    stop("disturbanceRasters list names must be disturbance event IDs")
+    if (any(is.na(names(distRasts)))) stop("disturbanceRasters list names contains NAs")
+    if (any(names(distRasts) == ""))  stop("disturbanceRasters list names contains empty strings")
 
-  newEvents <- lapply(1:length(distRasts), function(i){
+    eventIDs <- suppressWarnings(tryCatch(
+      as.integer(names(distRasts)),
+      error = function(e) stop("disturbanceRasters list names must be coercible to integer")))
 
-    distMeta <- if (!is.null(sim$disturbanceMeta)){
-      x <- as.list(subset(sim$disturbanceMeta, eventID == eventIDs[[i]]))
-      x[!sapply(x, is.na)]
-    }else list(eventID = eventIDs[[1]])
+    newEvents <- data.table::rbindlist(lapply(1:length(distRasts), function(i){
 
-    with(distMeta, message(
-      year, ": ",
-      "Reading disturbances for eventID = ", eventID,
-      if (exists("name")) paste("; name =", shQuote(name))),
-      if (exists("disturbance_type_id")) paste("; CBM type ID =", disturbance_type_id))
+      distMeta <- if (!is.null(sim$disturbanceMeta)){
+        x <- as.list(subset(sim$disturbanceMeta, eventID == eventIDs[[i]]))
+        x[!sapply(x, is.na)]
+      }else list(eventID = eventIDs[[1]])
 
-    distValues <- CBMutils::extractToRast(
-      distRasts[[i]], templateRast = sim$masterRaster
-    ) |> reproducible::Cache(
-      useCache = !isFALSE(is.na(distMeta$sourceObjectName)),
-      omitArgs = "templateRast", .cacheExtra = masterRasterDigest(sim))
+      with(distMeta, message(
+        year, ": ",
+        "Reading disturbances for eventID = ", eventID,
+        if (exists("name")) paste("; name =", shQuote(name))),
+        if (exists("disturbance_type_id")) paste("; CBM type ID =", disturbance_type_id))
 
-    if (P(sim)$saveRasters){
-      outPath <- file.path(outputPath(sim), "CBM_dataPrep", sprintf("distEvents-%s_%s-%s.tif", eventIDs[[i]], year, i))
-      message("Writing aligned raster to path: ", outPath)
-      tryCatch(
-        CBMutils::writeRasterWithValues(sim$masterRaster, outPath, values = distValues, overwrite = TRUE),
-        error = function(e) warning(e$message, call. = FALSE))
+      distValues <- CBMutils::extractToRast(
+        distRasts[[i]], templateRast = sim$masterRaster
+      ) |> reproducible::Cache(
+        useCache = !isFALSE(is.na(distMeta$sourceObjectName)),
+        omitArgs = "templateRast", .cacheExtra = masterRasterDigest(sim))
+
+      if (P(sim)$saveRasters){
+        outPath <- file.path(outputPath(sim), "CBM_dataPrep", sprintf("distEvents-%s_%s-%s.tif", eventIDs[[i]], year, i))
+        message("Writing aligned raster to path: ", outPath)
+        tryCatch(
+          CBMutils::writeRasterWithValues(sim$masterRaster, outPath, values = distValues, overwrite = TRUE),
+          error = function(e) warning(e$message, call. = FALSE))
+      }
+
+      if (length(na.omit(distMeta$sourceValue)) == 1){
+        distValues <- which(distValues %in% distMeta$sourceValue)
+      }else{
+        distValues <- which(!is.na(distValues))
+      }
+
+      data.table::data.table(
+        pixelIndex = distValues,
+        year       = as.integer(year + c(na.omit(distMeta$sourceDelay), 0)[[1]]),
+        eventID    = eventIDs[[i]]
+      )
+    }))
+
+    sim$disturbanceEvents <- rbind(
+      sim$disturbanceEvents,
+      unique(newEvents[pixelIndex %in% sim$standDT$pixelIndex]),
+      fill = TRUE)
+  }
+
+  # Choose disturbance events for the current year by priority
+  if (time(sim) %in% sim$disturbanceEvents$year){
+
+    distEvents <- unique(sim$disturbanceEvents[year == time(sim)])
+
+    if (any(duplicated(distEvents$pixelIndex))){
+
+      if (!"priority" %in% names(sim$disturbanceMeta)) stop(
+        "Multiple disturbance events found in one or more pixels for year ", time(sim), ". ",
+        "Use the `disturbanceMeta` \"priority\" field to set event precendence.")
+
+      distEvents <- merge(distEvents, sim$disturbanceMeta, by = "eventID", all.x = TRUE)
+
+      if (anyNA(distEvents$priority)) stop(
+        "Multiple disturbance events found in one or more pixels for year ", time(sim), " ",
+        "and the `disturbanceMeta` \"priority\" field contains NAs")
+
+      data.table::setorder(distEvents, pixelIndex, priority)
+      distEvents <- distEvents[!duplicated(distEvents$pixelIndex)]
+
+      sim$disturbanceEvents <- rbind(
+        sim$disturbanceEvents[year != time(sim)],
+        distEvents[, .SD, .SDcols = names(sim$disturbanceEvents)]
+      )
+      data.table::setorder(sim$disturbanceEvents, year, pixelIndex, eventID)
     }
-
-    if (length(na.omit(distMeta$sourceValue)) == 1){
-      distValues <- which(distValues %in% distMeta$sourceValue)
-    }else{
-      distValues <- which(!is.na(distValues))
-    }
-
-    data.table::data.table(
-      pixelIndex = distValues,
-      year       = as.integer(year + c(na.omit(distMeta$sourceDelay), 0)[[1]]),
-      eventID    = eventIDs[[i]]
-    )
-  })
-
-  sim$disturbanceEvents <- data.table::rbindlist(c(list(sim$disturbanceEvents), newEvents)) |>
-    unique()
+  }
 
   return(invisible(sim))
 }
