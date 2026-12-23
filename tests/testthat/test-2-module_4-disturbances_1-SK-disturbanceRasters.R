@@ -42,7 +42,7 @@ test_that("Module: SK with disturbanceRasters", {
       crs        = "EPSG:3979",
       extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716183),
       resolution = 30,
-      vals       = c(1, rep(NA, 31301))
+      vals       = c(NA, 1, rep(NA, 31300))
     )
   )
 
@@ -71,8 +71,8 @@ test_that("Module: SK with disturbanceRasters", {
     simTest$disturbanceEvents[order(eventID, year, pixelIndex)],
     rbind(
       data.table(pixelIndex = 1, year = 1999, eventID = 1),
-      data.table(pixelIndex = 1, year = 1998, eventID = 2),
-      data.table(pixelIndex = 1, year = 1999, eventID = 2)
+      data.table(pixelIndex = 2, year = 1998, eventID = 2),
+      data.table(pixelIndex = 2, year = 1999, eventID = 2)
     )
   )
 
@@ -92,7 +92,7 @@ test_that("Module: SK with disturbanceRasters", {
     crs        = "EPSG:3979",
     extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716183),
     resolution = 30,
-    vals       = c(NA, 1, rep(NA, 31300))
+    vals       = c(NA, NA, 1, rep(NA, 31299))
   )
 
   # Run spades
@@ -106,9 +106,9 @@ test_that("Module: SK with disturbanceRasters", {
     rbind(
       data.table(pixelIndex = 1, year = 1999, eventID = 1),
       data.table(pixelIndex = 2, year = 2001, eventID = 1),
-      data.table(pixelIndex = 1, year = 1998, eventID = 2),
-      data.table(pixelIndex = 1, year = 1999, eventID = 2),
-      data.table(pixelIndex = 2, year = 2000, eventID = 2)
+      data.table(pixelIndex = 2, year = 1998, eventID = 2),
+      data.table(pixelIndex = 2, year = 1999, eventID = 2),
+      data.table(pixelIndex = 3, year = 2000, eventID = 2)
     )
   )
 })
