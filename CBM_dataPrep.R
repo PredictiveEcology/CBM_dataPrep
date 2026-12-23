@@ -368,7 +368,7 @@ ReadCohorts <- function(sim){
       dataPath(sim),
       studyAreaAdmin = studyArea$admin_name,
       studyAreaEco   = studyArea$eco_id,
-      buffer         = max(terra::res(sim$masterRaster))
+      buffer         = max(terra::res(sim$masterRaster)) * 2
     )
   }
 
