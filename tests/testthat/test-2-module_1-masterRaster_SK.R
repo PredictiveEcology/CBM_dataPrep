@@ -1,7 +1,7 @@
 
 if (!testthat::is_testing()) source(testthat::test_path("setup.R"))
 
-test_that("Module: SK", {
+test_that("Module: masterRaster in SK", {
 
   ## Run simInit and spades ----
 
@@ -13,8 +13,8 @@ test_that("Module: SK", {
     # Set study area
     masterRaster = terra::rast(
       crs        = "EPSG:3979",
-      extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716183),
-      resolution = 30,
+      extent     = c(xmin = -687700, xmax = -685200, ymin = 712000, ymax = 714500),
+      resolution = 100,
       vals       = 1
     )
   )
@@ -39,9 +39,9 @@ test_that("Module: SK", {
   }
   expect_identical(data.table::key(simTest$standDT), "pixelIndex")
 
-  expect_equal(nrow(simTest$standDT), 31302)
-  expect_equal(simTest$standDT$pixelIndex, 1:31302)
-  expect_in(simTest$standDT$area,              30 * 30)
+  expect_equal(nrow(simTest$standDT), 625)
+  expect_equal(simTest$standDT$pixelIndex, 1:625)
+  expect_in(simTest$standDT$area,              100 * 100)
   expect_in(simTest$standDT$admin_abbrev,      "SK")
   expect_in(simTest$standDT$admin_name,        "Saskatchewan")
   #expect_in(simTest$standDT$admin_boundary_id, 9) # Excluded from result
@@ -61,8 +61,8 @@ test_that("Module: SK", {
 
   expect_identical(data.table::key(simTest$cohortDT), "cohortID")
 
-  expect_equal(nrow(simTest$cohortDT), 31302)
-  expect_equal(simTest$cohortDT$pixelIndex, 1:31302)
+  expect_equal(nrow(simTest$cohortDT), 625)
+  expect_equal(simTest$cohortDT$pixelIndex, 1:625)
   expect_equal(simTest$cohortDT$cohortID, simTest$cohortDT$pixelIndex)
 
 })
