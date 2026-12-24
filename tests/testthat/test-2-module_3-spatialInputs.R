@@ -19,7 +19,8 @@ test_that("Module: spatial inputs", {
     ),
 
     # Set spatial inputs
-    ageLocator = sf::st_read(file.path(test_path("testdata"), "spatialInputs", "cohortAges.geojson"), quiet = TRUE),
+    ageDataYear    = 2025,
+    ageLocator     = sf::st_read(file.path(test_path("testdata"), "spatialInputs", "cohortAges.geojson"), quiet = TRUE),
     cohortLocators = list(
       species = sf::st_read(file.path(test_path("testdata"), "spatialInputs", "cohortSpecies.geojson"), quiet = TRUE),
       slope   = terra::rast(
