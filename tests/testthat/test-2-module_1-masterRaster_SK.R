@@ -1,9 +1,12 @@
 
 if (!testthat::is_testing()) source(testthat::test_path("setup.R"))
 
-test_that("Module: masterRaster in SK", {
+test_that("Module: masterRaster in SK with NA pixels", {
 
   ## Run simInit and spades ----
+
+  nPixels <- 250
+  pixelIndex <- sort(sample(1:625, nPixels, replace = FALSE))
 
   # Set up project
   simInitInput <- setupProjectTest(
@@ -11,12 +14,15 @@ test_that("Module: masterRaster in SK", {
     times       = list(start = 2025, end = 2025),
 
     # Set study area
-    masterRaster = terra::rast(
-      crs        = "EPSG:3979",
-      extent     = c(xmin = -687700, xmax = -685200, ymin = 712000, ymax = 714500),
-      resolution = 100,
-      vals       = 1
-    )
+    masterRaster = {
+      mr <- terra::rast(
+        crs        = "EPSG:3979",
+        extent     = c(xmin = -687700, xmax = -685200, ymin = 712000, ymax = 714500),
+        resolution = 100
+      )
+      terra::set.values(mr, pixelIndex, 1)
+      mr
+    }
   )
 
   # Run simInit
@@ -39,8 +45,8 @@ test_that("Module: masterRaster in SK", {
   }
   expect_identical(data.table::key(simTest$standDT), "pixelIndex")
 
-  expect_equal(nrow(simTest$standDT), 625)
-  expect_equal(simTest$standDT$pixelIndex, 1:625)
+  expect_equal(nrow(simTest$standDT), nPixels)
+  expect_equal(simTest$standDT$pixelIndex, pixelIndex)
   expect_in(simTest$standDT$area,              100 * 100)
   expect_in(simTest$standDT$admin_abbrev,      "SK")
   expect_in(simTest$standDT$admin_name,        "Saskatchewan")
@@ -61,8 +67,8 @@ test_that("Module: masterRaster in SK", {
 
   expect_identical(data.table::key(simTest$cohortDT), "cohortID")
 
-  expect_equal(nrow(simTest$cohortDT), 625)
-  expect_equal(simTest$cohortDT$pixelIndex, 1:625)
+  expect_equal(nrow(simTest$cohortDT), nPixels)
+  expect_equal(simTest$cohortDT$pixelIndex, pixelIndex)
   expect_equal(simTest$cohortDT$cohortID, simTest$cohortDT$pixelIndex)
 
 })
