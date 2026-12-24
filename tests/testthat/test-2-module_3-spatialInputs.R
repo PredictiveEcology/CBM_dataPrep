@@ -52,7 +52,7 @@ test_that("Module: spatial inputs", {
   }
   expect_identical(data.table::key(simTest$standDT), "pixelIndex")
 
-  expect_equal(nrow(simTest$standDT), 531)
+  expect_equal(nrow(simTest$standDT), 625)
   expect_in(simTest$standDT$area,         100 * 100)
   expect_in(simTest$standDT$admin_name,   "Saskatchewan")
   expect_in(simTest$standDT$admin_abbrev, "SK")
@@ -70,9 +70,8 @@ test_that("Module: spatial inputs", {
   }
   expect_identical(data.table::key(simTest$cohortDT), "cohortID")
 
-  expect_equal(nrow(simTest$cohortDT), nrow(simTest$standDT))
-  expect_equal(simTest$cohortDT$cohortID,   simTest$standDT$pixelIndex)
-  expect_equal(simTest$cohortDT$pixelIndex, simTest$standDT$pixelIndex)
+  expect_equal(nrow(simTest$cohortDT), 531)
+  expect_equal(simTest$cohortDT$cohortID, simTest$cohortDT$pixelIndex)
 
   expect_equal(
     simTest$cohortDT[, .N, by = c("age", "species", "slope")],

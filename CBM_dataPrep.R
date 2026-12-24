@@ -342,32 +342,33 @@ PrepCohorts <- function(sim){
   sim$standDT <- sim$standDT[terra::cells(sim$masterRaster),]
   if (nrow(sim$standDT) == 0) stop("all masterRaster values are NA")
 
-  # Remove cohorts that are missing key attributes
-  if (length(tblCols$cohortDT) > 0){
-
-    isNA  <- is.na(sim$standDT[, .SD, .SDcols = tblCols$cohortDT])
-    hasNA <- colSums(isNA) > 0
-
-    if (any(hasNA)){
-
-      sim$standDT <- sim$standDT[rowSums(isNA[, hasNA, drop = FALSE]) == 0,]
-
-      rmMsg <- paste0(
-        round((1 - nrow(sim$standDT) / nrow(isNA)) * 100, 2),
-        "% of pixels excluded due to NAs in one or more of: ",
-        paste(shQuote(names(hasNA)[hasNA]), collapse = ", "))
-      if (nrow(sim$standDT) == 0) stop(rmMsg)
-      message(rmMsg)
-    }
-    rm(isNA)
-    rm(hasNA)
-  }
-
   if (is.null(sim$cohortDT)){
+
     sim$cohortDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$cohortDT)]
     sim$cohortDT[, cohortID := pixelIndex]
     data.table::setkey(sim$cohortDT, cohortID)
     data.table::setcolorder(sim$cohortDT)
+
+    # Remove cohorts that are missing key attributes
+    if (length(tblCols$cohortDT) > 0){
+
+      isNA  <- is.na(sim$cohortDT[, .SD, .SDcols = tblCols$cohortDT])
+      hasNA <- colSums(isNA) > 0
+
+      if (any(hasNA)){
+
+        sim$cohortDT <- sim$cohortDT[rowSums(isNA[, hasNA, drop = FALSE]) == 0,]
+
+        rmMsg <- paste0(
+          round((1 - nrow(sim$cohortDT) / nrow(isNA)) * 100, 2),
+          "% of pixels have 0 cohorts due to NAs in one or more of: ",
+          paste(shQuote(names(hasNA)[hasNA]), collapse = ", "))
+        if (nrow(sim$cohortDT) == 0) stop(rmMsg)
+        message(rmMsg)
+      }
+      rm(isNA)
+      rm(hasNA)
+    }
   }
 
   sim$standDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$standDT)]
@@ -596,8 +597,10 @@ PrepVol2Biomass <- function(sim){
   if (!all(sim$curveID %in% names(sim$cohortDT))) stop("cohortDT does not contain all columns in `curveID`")
 
   # Define locations of existing growth curves
-  userGcLocations <- cbind(sim$standDT[, .(admin_name, admin_abbrev, eco_id)],
-                           sim$cohortDT[, .SD, .SDcols = sim$curveID])
+  userGcLocations <- cbind(
+    sim$standDT[pixelIndex %in% sim$cohortDT$pixelIndex, .(admin_name, admin_abbrev, eco_id)],
+    sim$cohortDT[, .SD, .SDcols = sim$curveID]
+  )
 
   sim$userGcLocations <- unique(userGcLocations)
 
