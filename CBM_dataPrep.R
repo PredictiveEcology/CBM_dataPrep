@@ -62,12 +62,6 @@ defineModule(sim, list(
       objectName = "ageSpinupMin", objectClass = "numeric",
       desc = "Minimum age for cohorts during spinup. Temporary fix to CBM_core issue #1: https://github.com/PredictiveEcology/CBM_core/issues/1"),
     expectsInput(
-      objectName = "gcIndexLocator", objectClass = "sf|SpatRaster|character",
-      desc = paste(
-        "Growth curve ID(s).",
-        "This can be provided as a spatial object, a URL, or a single value for all cohorts.",
-        "If provided, IDs will be added to the 'curveID' column of `cohortDT` and `curveID` will be set to 'curveID'")),
-    expectsInput(
       objectName  = "cohortLocators",
       objectClass = "list",
       desc = paste(
@@ -78,9 +72,6 @@ defineModule(sim, list(
       objectClass = "character",
       desc = "`CBMutils::CBMsources` sourceID(s) to use as cohort locators."),
     expectsInput(
-      objectName = "curveID", objectClass = "character",
-      desc = "Column(s) uniquely defining each growth curve in `cohortDT` and `userGcMeta`."),
-    expectsInput(
       objectName = "userGcMeta", objectClass = "data.table",
       desc = paste(
         "Growth curve metadata. An input to CBM_vol2biomass.",
@@ -90,6 +81,11 @@ defineModule(sim, list(
       desc = paste(
         "Growth curve metadata. An input to CBM_core.",
         "If provided, species names or LandR codes will be matched with known species get additional attributes.")),
+    expectsInput(
+      objectName = "curveID", objectClass = "character",
+      desc = paste(
+        "Column(s) uniquely defining each growth curve in `cohortDT` and `userGcMeta`.",
+        "Defaults to all shared column names.")),
     expectsInput(
       objectName = "disturbanceMeta", objectClass = "data.table",
       desc = "Table defining disturbance event types",
@@ -379,8 +375,7 @@ ReadCohorts <- function(sim){
     admin_name   = sim$adminLocator,
     admin_abbrev = if (isValue(sim$adminLocator)) adminAbbrev(sim$adminLocator),
     eco_id       = sim$ecoLocator,
-    age          = sim$ageLocator,
-    curveID      = sim$gcIndexLocator
+    age          = sim$ageLocator
   )
 
   if (length(sim$cohortLocators) > 0){
@@ -804,16 +799,11 @@ ReadDisturbancesNTEMS <- function(sim){
   # Growth curve ID
   if (!suppliedElsewhere("curveID", sim)){
 
-    if (suppliedElsewhere("gcIndexLocator", sim)){
-      sim$curveID <- "curveID"
-
-    }else{
-      curveID <- c(
-        names(sim$cohortLocators)[!sapply(sim$cohortLocators, is.null)],
-        setdiff(subset(CBMutils::CBMsources, sourceID %in% sim$CBMsourceIDs)$attr, "age")
-      )
-      if (length(curveID) > 0) sim$curveID <- unique(curveID)
-    }
+    curveID <- c(
+      names(sim$cohortLocators)[!sapply(sim$cohortLocators, is.null)],
+      setdiff(subset(CBMutils::CBMsources, sourceID %in% sim$CBMsourceIDs)$attr, "age")
+    )
+    if (length(curveID) > 0) sim$curveID <- unique(curveID)
   }
 
   # Return simList
