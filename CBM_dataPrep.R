@@ -356,19 +356,17 @@ ReadCohorts <- function(sim){
   # Set cohort attributes from input sources
   studyArea <- sim$studyAreaReporting
   if (!all(c("admin_name", "admin_abbrev", "eco_id") %in% names(studyArea))){
-    studyAreas <- studyAreas(dataPath(sim))
-    if (inherits(studyArea, "bbox")) studyArea <- sf::st_as_sfc(studyArea)
     studyArea <- sf::st_intersection(
-      studyAreas,
-      sf::st_transform(sf::st_union(sf::st_geometry(studyArea)), sf::st_crs(studyAreas))
+      studyAreas(dataPath(sim), crs = sf::st_crs(studyArea)),
+      sf::st_union(sf::st_geometry(studyArea))
     )
   }
   if (nrow(studyArea) > 1){
-    studyAreas <- studyAreas(
+    studyArea <- studyAreas(
       dataPath(sim),
       studyAreaAdmin = studyArea$admin_name,
       studyAreaEco   = studyArea$eco_id,
-      buffer         = max(terra::res(sim$masterRaster)) * 2
+      buffer         = max(terra::res(sim$masterRaster))
     )
   }
 
