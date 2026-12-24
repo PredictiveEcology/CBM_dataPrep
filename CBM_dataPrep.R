@@ -371,9 +371,9 @@ ReadCohorts <- function(sim){
   }
 
   colInputs <- list(
-    admin_name   = if (length(unique(studyArea$admin_name))   == 1) unique(studyArea$admin_name)   else studyAreas["admin_name"],
-    admin_abbrev = if (length(unique(studyArea$admin_abbrev)) == 1) unique(studyArea$admin_abbrev) else studyAreas["admin_abbrev"],
-    eco_id       = if (length(unique(studyArea$eco_id))       == 1) unique(studyArea$eco_id)       else studyAreas["eco_id"],
+    admin_name   = if (length(unique(studyArea$admin_name))   == 1) unique(studyArea$admin_name)   else studyArea["admin_name"],
+    admin_abbrev = if (length(unique(studyArea$admin_abbrev)) == 1) unique(studyArea$admin_abbrev) else studyArea["admin_abbrev"],
+    eco_id       = if (length(unique(studyArea$eco_id))       == 1) unique(studyArea$eco_id)       else studyArea["eco_id"],
     age          = sim$ageLocator,
     curveID      = sim$gcIndexLocator
   )
