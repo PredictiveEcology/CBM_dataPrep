@@ -480,9 +480,9 @@ PrepCohorts <- function(sim){
   sim$standDT <- sim$standDT[terra::cells(sim$masterRaster),]
   if (nrow(sim$standDT) == 0) stop("all masterRaster values are NA")
 
-  # Remove cohorts that are missing key attributes
   if (length(tblCols$cohortDT) > 0){
 
+    # Remove cohorts that are missing key attributes
     isNA  <- is.na(sim$standDT[, .SD, .SDcols = tblCols$cohortDT])
     hasNA <- colSums(isNA) > 0
 
@@ -499,13 +499,13 @@ PrepCohorts <- function(sim){
     }
     rm(isNA)
     rm(hasNA)
-  }
 
-  if (is.null(sim$cohortDT)){
-    sim$cohortDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$cohortDT)]
-    sim$cohortDT[, cohortID := pixelIndex]
-    data.table::setkey(sim$cohortDT, cohortID)
-    data.table::setcolorder(sim$cohortDT)
+    if (is.null(sim$cohortDT)){
+      sim$cohortDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$cohortDT)]
+      sim$cohortDT[, cohortID := pixelIndex]
+      data.table::setkey(sim$cohortDT, cohortID)
+      data.table::setcolorder(sim$cohortDT)
+    }
   }
 
   sim$standDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$standDT)]
