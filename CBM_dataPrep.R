@@ -96,9 +96,9 @@ defineModule(sim, list(
       columns = c(
         eventID          = "Event type ID",
         name             = "Disturbance name (e.g. 'Wildfire').",
-        sourceValue      = "Optional. Value in `disturbanceRasters` to include as events",
-        sourceDelay      = "Optional. Delay (in years) of when the `disturbanceRasters` will take effect",
-        sourceObjectName = "Optional. Name of the object in the `simList` to retrieve the `disturbanceRasters` from annually."
+        sourceObjectName = "Optional. Name of the object in the `simList` to retrieve the disturbance from annually.",
+        sourceValue      = "Optional. Value in spatial data source to include as events",
+        sourceDelay      = "Optional. Delay (in years) of when the disturbance will take effect"
       )),
     expectsInput(
       objectName = "disturbanceRasters", objectClass = "list",
