@@ -18,8 +18,6 @@ test_that("Module: spatial inputs", {
       vals       = 1
     ),
 
-    params = list(CBM_dataPrep = list(saveRasters = TRUE)), ##########################
-
     # Set spatial inputs
     ageLocator = sf::st_read(file.path(test_path("testdata"), "spatialInputs", "cohortAges.geojson"), quiet = TRUE),
     cohortLocators = list(
