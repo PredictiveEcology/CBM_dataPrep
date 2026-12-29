@@ -1,20 +1,20 @@
 
 if (!testthat::is_testing()) source(testthat::test_path("setup.R"))
 
-test_that("Module: SK", {
+test_that("Module: masterRaster in RIA", {
 
   ## Run simInit and spades ----
 
   # Set up project
   simInitInput <- setupProjectTest(
-    projectName = "SK-small",
+    projectName = "RIA-small",
     times       = list(start = 2025, end = 2025),
 
     # Set study area
     masterRaster = terra::rast(
       crs        = "EPSG:3979",
-      extent     = c(xmin = -687696, xmax = -681036, ymin = 711955, ymax = 716183),
-      resolution = 30,
+      extent     = c(xmin = -1653000, xmax = -1553000, ymin = 1180000, ymax = 1280000),
+      resolution = 1000,
       vals       = 1
     )
   )
@@ -39,14 +39,14 @@ test_that("Module: SK", {
   }
   expect_identical(data.table::key(simTest$standDT), "pixelIndex")
 
-  expect_equal(nrow(simTest$standDT), 31302)
-  expect_equal(simTest$standDT$pixelIndex, 1:31302)
-  expect_in(simTest$standDT$area,              30 * 30)
-  expect_in(simTest$standDT$admin_abbrev,      "SK")
-  expect_in(simTest$standDT$admin_name,        "Saskatchewan")
-  #expect_in(simTest$standDT$admin_boundary_id, 9) # Excluded from result
-  expect_in(simTest$standDT$eco_id,           9)
-  #expect_in(simTest$standDT$spatial_unit_id,   28) # Excluded from result
+  expect_equal(nrow(simTest$standDT), 10000)
+  expect_equal(simTest$standDT$pixelIndex, 1:10000)
+  expect_in(simTest$standDT$area,              1000*1000)
+  expect_in(simTest$standDT$admin_abbrev,      "BC")
+  expect_in(simTest$standDT$admin_name,        "British Columbia")
+  #expect_in(simTest$standDT$admin_boundary_id, 11) # Excluded from result
+  expect_in(simTest$standDT$eco_id,            c(4, 9, 12, 14))
+  #expect_in(simTest$standDT$spatial_unit_id,   c(38, 39, 40, 42)) # Excluded from result
 
 
   ## Check output 'cohortDT' ----
@@ -61,8 +61,8 @@ test_that("Module: SK", {
 
   expect_identical(data.table::key(simTest$cohortDT), "cohortID")
 
-  expect_equal(nrow(simTest$cohortDT), 31302)
-  expect_equal(simTest$cohortDT$pixelIndex, 1:31302)
+  expect_equal(nrow(simTest$cohortDT), 10000)
+  expect_equal(simTest$cohortDT$pixelIndex, 1:10000)
   expect_equal(simTest$cohortDT$cohortID, simTest$cohortDT$pixelIndex)
 
 })
