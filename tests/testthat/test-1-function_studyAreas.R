@@ -24,6 +24,7 @@ for (i in 1:nrow(testInputs)){
     collapse = "; ")), {
 
       studyArea <- expect_no_warning(studyAreas(
+        dataPath       = file.path(normalizePath(test_path("../.."), winslash = "/"), "data"),
         studyAreaAdmin = inputs$studyAreaAdmin,
         studyAreaEco   = inputs$studyAreaEco
       ))
@@ -31,6 +32,7 @@ for (i in 1:nrow(testInputs)){
       expect_all_true(sf::st_agr(studyArea) == "constant")
 
       studyAreaBuffer <- expect_no_warning(studyAreas(
+        dataPath       = file.path(normalizePath(test_path("../.."), winslash = "/"), "data"),
         studyAreaAdmin = inputs$studyAreaAdmin,
         studyAreaEco   = inputs$studyAreaEco,
         buffer         = 100
