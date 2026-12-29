@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-18"
+date: "Last updated: 2026-12-24"
 output:
   html_document:
     keep_md: yes
@@ -36,10 +36,10 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 <caption>List of module input objects and their description.</caption>
  <thead>
   <tr>
-   <th style="text-align:left;"> Name </th>
-   <th style="text-align:left;"> Class </th>
-   <th style="text-align:left;"> Description </th>
-   <th style="text-align:left;"> Source </th>
+   <th scope="col" style="text-align:left;"> Name </th>
+   <th scope="col" style="text-align:left;"> Class </th>
+   <th scope="col" style="text-align:left;"> Description </th>
+   <th scope="col" style="text-align:left;"> Source </th>
   </tr>
  </thead>
 <tbody>
@@ -180,11 +180,11 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 <caption>List of module parameters and their description.</caption>
  <thead>
   <tr>
-   <th style="text-align:left;"> Name </th>
-   <th style="text-align:left;"> Class </th>
-   <th style="text-align:left;"> Default </th>
-   <th style="text-align:left;"> Range </th>
-   <th style="text-align:left;"> Description </th>
+   <th scope="col" style="text-align:left;"> Name </th>
+   <th scope="col" style="text-align:left;"> Class </th>
+   <th scope="col" style="text-align:left;"> Default </th>
+   <th scope="col" style="text-align:left;"> Range </th>
+   <th scope="col" style="text-align:left;"> Description </th>
   </tr>
  </thead>
 <tbody>
@@ -247,9 +247,9 @@ This event serves to process disturbance events for each simulation year. Separa
 <caption>List of module output objects and their description.</caption>
  <thead>
   <tr>
-   <th style="text-align:left;"> Name </th>
-   <th style="text-align:left;"> Class </th>
-   <th style="text-align:left;"> Description </th>
+   <th scope="col" style="text-align:left;"> Name </th>
+   <th scope="col" style="text-align:left;"> Class </th>
+   <th scope="col" style="text-align:left;"> Description </th>
   </tr>
  </thead>
 <tbody>
