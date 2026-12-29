@@ -7,7 +7,7 @@ defineModule(sim, list(
   keywords = NA,
   authors = c(
     person("Céline", "Boisvenue", email = "celine.boisvenue@nrcan-rncan.gc.ca", role = c("aut", "cre")),
-    person("Susan",  "Murray",    email = "murray.e.susan@gmail.com",           role = c("ctb"))
+    person("Susan",  "Murray",    email = "murray.e.susan@gmail.com",           role = c("aut"))
   ),
   childModules = character(0),
   version = list(CBM_dataPrep = "1.0.0.9000"),
@@ -122,9 +122,9 @@ defineModule(sim, list(
       columns = c(
         eventID          = "Event type ID",
         name             = "Disturbance name (e.g. 'Wildfire').",
-        sourceValue      = "Optional. Value in `disturbanceRasters` to include as events",
-        sourceDelay      = "Optional. Delay (in years) of when the `disturbanceRasters` will take effect",
-        sourceObjectName = "Optional. Name of the object in the `simList` to retrieve the `disturbanceRasters` from annually."
+        sourceObjectName = "Optional. Name of the object in the `simList` to retrieve the disturbance from annually.",
+        sourceValue      = "Optional. Value in spatial data source to include as events",
+        sourceDelay      = "Optional. Delay (in years) of when the disturbance will take effect"
       )),
     expectsInput(
       objectName = "disturbanceRasters", objectClass = "list",
