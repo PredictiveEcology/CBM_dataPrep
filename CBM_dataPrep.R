@@ -865,6 +865,7 @@ ReadDisturbancesNTEMS <- function(sim){
 
   # Set masterRaster from masterRasterTemplate
   if (is.null(sim$masterRaster)){
+    message("Creating masterRaster from studyAreaReporting and masterRasterTemplate")
     sim$masterRaster <- studyAreaRasterize(
       sim$studyAreaReporting,
       template = masterRasterTemplate,
@@ -874,12 +875,14 @@ ReadDisturbancesNTEMS <- function(sim){
 
   # Set studyArea and rasterToMatch
   if (is.null(sim$studyArea)){
+    message("Creating studyArea from studyAreaReporting")
     sim$studyArea <- SpaDES.core::studyAreaFromReporting(
       sim$studyAreaReporting,
       modules = SpaDES.core::modules(sim)
     )
   }
   if (is.null(sim$rasterToMatch)){
+    message("Creating rasterToMatch from studyArea and masterRaster")
     if (isTRUE(attr(sim$studyArea, "buffer") == 0)){
       sim$rasterToMatch <- sim$masterRaster
     }else{
