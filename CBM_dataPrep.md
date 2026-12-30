@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-15"
+date: "Last updated: 2026-12-30"
 output:
   html_document:
     keep_md: yes
@@ -255,7 +255,7 @@ If the `ageLocator` data has an `ageDataYear` that differs from the simulation s
 
 This short event defines the unique growth curves that will be used in the [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module.
 
-#### `MatchSpecies`
+#### `matchSpecies`
 
 This event matches species in user provided data tables to get additional attributes. 
 
