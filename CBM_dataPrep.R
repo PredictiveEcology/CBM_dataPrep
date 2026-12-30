@@ -27,8 +27,7 @@ defineModule(sim, list(
     defineParameter("ageBacktrack", "list", NA, NA, NA, "Age backtracking parameters"),
     defineParameter("parallel.cores",     "integer",     NA, NA, NA, "Number of cores to use in parallel processing"),
     defineParameter("parallel.chunkSize", "integer", 25000L, NA, NA, "Chunk size to use in parallel processing"),
-    defineParameter(".useCache", "character", "init", NA, NA, "Cache module events"),
-    defineParameter(".studyAreaExpectsBuffer", "numeric", 0, 0, NA, "Study area minimum buffer distance")
+    defineParameter(".useCache", "character", "init", NA, NA, "Cache module events")
   ),
   inputObjects = bindrows(
     expectsInput(
