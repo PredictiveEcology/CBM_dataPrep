@@ -38,6 +38,15 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
+The `masterRaster` defines the study area grid and must be provided in one of the following ways:
+
+1. Provide `masterRaster` directly in the desired projection, extent, and resolution of analysis.
+2. Provide `masterRasterTemplate` with `studyAreaReporting`.
+3. Provide `masterRasterTemplate` with `studyAreaPolygon`.
+4. Provide `masterRasterTemplate` with `studyAreaAdmin` and/or `studyAreaEco`.
+
+See [Module functioning](#module-functioning) for more details.
+
 ```{r inputs, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}
 df_inputs <- SpaDES.core::moduleInputs(moduleName, "..")
 data.table::as.data.table(df_inputs)[, .(
@@ -69,6 +78,18 @@ data.table::as.data.table(df_params)[, .(
 ## Module functioning
 
 Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+### `.inputObjects`
+
+This event sets the `masterRaster`, `studyAreaReporting`, `studyArea`, and `rasterToMatch` objects.
+
+1. If `studyAreaReporting` is not already provided it will be can be created as:
+   - If `masterRaster` is provided it will be set as the raster footprint;
+   - Otherwise, if `studyAreaPolygon` is provided it will be reprojected to the CRS of `masterRaster` or `masterRasterTemplate` to create `studyAreaReporting`;
+   - Otherwise, if `studyAreaAdmin` and/or `studyAreaEco` are provided they will be used to create `studyAreaPolygon` then `studyAreaReporting`.
+2. If `masterRaster` is not already provided it will be created with `studyAreaReporting` and `masterRasterTemplate` (and optionally `masterRasterRes`).
+3. If `studyArea` is not already provided it will be created with `studyAreaReporting` using `SpaDES.core::studyAreaFromReporting`.
+4. If `rasterToMatch` is not already provided it will be created with `studyArea` using `masterRaster` as a template.
 
 ### `prepStands`
 This event creates the `standDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). This defines the administrative and ecozone location of each `masterRaster` pixel.

@@ -32,6 +32,15 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
+The `masterRaster` defines the study area grid and must be provided in one of the following ways:
+
+1. Provide `masterRaster` directly in the desired projection, extent, and resolution of analysis.
+2. Provide `masterRasterTemplate` with `studyAreaReporting`.
+3. Provide `masterRasterTemplate` with `studyAreaPolygon`.
+4. Provide `masterRasterTemplate` with `studyAreaAdmin` and/or `studyAreaEco`.
+
+See [Module functioning](#module-functioning) for more details.
+
 <table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module input objects and their description.</caption>
  <thead>
@@ -46,23 +55,71 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
   <tr>
    <td style="text-align:left;"> masterRaster </td>
    <td style="text-align:left;"> SpatRaster or character </td>
-   <td style="text-align:left;"> Raster template defining the study area. NA cells will be excluded from analysis. This can be provided as a SpatRaster or URL. </td>
+   <td style="text-align:left;"> Raster template defining the study area for reporting. NA cells will be excluded from analysis. This can be provided as a SpatRaster or URL. Provide this or `masterRasterTemplate` and `studyAreaReporting` (or equivalent). </td>
    <td style="text-align:left;">
 <a href="NA">  </a>
 </td>
   </tr>
   <tr>
-   <td style="text-align:left;"> adminLocator </td>
-   <td style="text-align:left;"> sf, SpatRaster, sourceID, URL, or character </td>
-   <td style="text-align:left;"> Canada administrative boundary name(s). This can be provided as a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;"> studyAreaReporting </td>
+   <td style="text-align:left;"> sf, sfc, or SpatVector </td>
+   <td style="text-align:left;"> Polygon defining the study area for reporting in the CRS of `masterRaster` (or `masterRasterTemplate`). Can be used to create `masterRaster` with `masterRasterTemplate`. Defaults to the footprint of `masterRaster`. </td>
    <td style="text-align:left;">
 <a href="NA">  </a>
 </td>
   </tr>
   <tr>
-   <td style="text-align:left;"> ecoLocator </td>
-   <td style="text-align:left;"> sf, SpatRaster, sourceID, URL, or numeric </td>
-   <td style="text-align:left;"> Canada ecozone ID(s). This can be provided as a spatial object, a `CBMutils::CBMsources` sourceID, a URL, or a single value for all cohorts. </td>
+   <td style="text-align:left;"> studyAreaPolygon </td>
+   <td style="text-align:left;"> sf, sfc, or SpatVector </td>
+   <td style="text-align:left;"> Polygon defining the study area for reporting in any CRS. Can be used to create set `studyAreaReporting` in the CRS of `masterRaster` (or `masterRasterTemplate`). </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> studyAreaAdmin </td>
+   <td style="text-align:left;"> character </td>
+   <td style="text-align:left;"> Canada province or territory name or 2 character abbreviation. Can be used to create `studyAreaPolygon` using administrative boundaries. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> studyAreaEco </td>
+   <td style="text-align:left;"> character or numeric </td>
+   <td style="text-align:left;"> Canada ecozone name(s) or ID(s). Can be used to create `studyAreaPolygon` using ecozone boundaries. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> masterRasterTemplate </td>
+   <td style="text-align:left;"> character or SpatRaster </td>
+   <td style="text-align:left;"> Raster template used to create `masterRaster`. Can be a data provider source name (e.g. 'SCANFI') or a SpatRaster. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> masterRasterRes </td>
+   <td style="text-align:left;"> numeric </td>
+   <td style="text-align:left;"> `masterRaster` resolution if created with `masterRasterTemplate` </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> studyArea </td>
+   <td style="text-align:left;"> sf, sfc, or SpatVector </td>
+   <td style="text-align:left;"> Polygon defining the buffered study area. Set from `studyAreaReporting` if not already set. </td>
+   <td style="text-align:left;">
+<a href="NA">  </a>
+</td>
+  </tr>
+  <tr>
+   <td style="text-align:left;"> rasterToMatch </td>
+   <td style="text-align:left;"> SpatRaster </td>
+   <td style="text-align:left;"> Raster defining the buffered study area. Set from `studyArea` if not already set. </td>
    <td style="text-align:left;">
 <a href="NA">  </a>
 </td>
@@ -229,6 +286,18 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 ## Module functioning
 
 Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+### `.inputObjects`
+
+This event sets the `masterRaster`, `studyAreaReporting`, `studyArea`, and `rasterToMatch` objects.
+
+1. If `studyAreaReporting` is not already provided it will be can be created as:
+   - If `masterRaster` is provided it will be set as the raster footprint;
+   - Otherwise, if `studyAreaPolygon` is provided it will be reprojected to the CRS of `masterRaster` or `masterRasterTemplate` to create `studyAreaReporting`;
+   - Otherwise, if `studyAreaAdmin` and/or `studyAreaEco` are provided they will be used to create `studyAreaPolygon` then `studyAreaReporting`.
+2. If `masterRaster` is not already provided it will be created with `studyAreaReporting` and `masterRasterTemplate` (and optionally `masterRasterRes`).
+3. If `studyArea` is not already provided it will be created with `studyAreaReporting` using `SpaDES.core::studyAreaFromReporting`.
+4. If `rasterToMatch` is not already provided it will be created with `studyArea` using `masterRaster` as a template.
 
 ### `prepStands`
 This event creates the `standDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). This defines the administrative and ecozone location of each `masterRaster` pixel.
