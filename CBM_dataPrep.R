@@ -333,6 +333,7 @@ PrepStands <- function(sim){
   # Subset stands to cells where masterRaster is not NA
   standDT <- standDT[terra::cells(sim$masterRaster),]
   if (nrow(standDT) == 0) stop("all masterRaster values are NA")
+  if (anyNA(standDT)) stop("`masterRaster` cells are outside admin and/or ecozone boundaries")
 
   # Return
   sim$standDT <- standDT
@@ -865,7 +866,13 @@ ReadDisturbancesNTEMS <- function(sim){
 
   # Set masterRaster from masterRasterTemplate
   if (is.null(sim$masterRaster)){
+
     message("Creating masterRaster from studyAreaReporting and masterRasterTemplate")
+
+    if (sf::st_crs(sim$studyAreaReporting) != sf::st_crs(masterRasterTemplate)) stop(
+      "`studyAreaReporting` and `masterRasterTemplate` must share the the same CRS. ",
+      "See the `studyAreaPolygon` input alternative")
+
     sim$masterRaster <- studyAreaRasterize(
       sim$studyAreaReporting,
       template = masterRasterTemplate,
