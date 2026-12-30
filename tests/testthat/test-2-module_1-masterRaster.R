@@ -65,6 +65,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "NS")
   expect_setequal(simTest$standDT$eco_id,                     7)
 
+  expect_true(is.null(simTest$cohortDT))
+
   ## Test: studyAreaPolygon can be sfc
   simTest <- setupProjectTest(
     projectName          = "masterRaster-template",
@@ -127,6 +129,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "NS")
   expect_setequal(simTest$standDT$eco_id,                     7)
 
+  expect_true(is.null(simTest$cohortDT))
+
   # Expect error: invalid data source
   expect_error(
     setupProjectTest(
@@ -170,6 +174,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_name),   "Nova Scotia")
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "NS")
   expect_setequal(simTest$standDT$eco_id,                     7)
+
+  expect_true(is.null(simTest$cohortDT))
 
   # Expect error: invalid res
   expect_error(
@@ -217,6 +223,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_name),   "Prince Edward Island")
   expect_setequal(as.character(simTest$standDT$admin_abbrev), "PE")
   expect_setequal(simTest$standDT$eco_id,                     7)
+
+  expect_true(is.null(simTest$cohortDT))
 
   # Try using abbreviation
   simTestEquiv <- setupProjectTest(
@@ -275,6 +283,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("NS", "PE"))
   expect_setequal(unique(simTest$standDT$eco_id),              7)
 
+  expect_true(is.null(simTest$cohortDT))
+
 
   ## masterRasterTemplate with studyAreaEco ----
 
@@ -309,6 +319,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_name),   c("Nova Scotia", "Prince Edward Island", "New Brunswick", "Quebec"))
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("NS", "PE", "NB", "QC"))
   expect_setequal(simTest$standDT$eco_id,                     7)
+
+  expect_true(is.null(simTest$cohortDT))
 
   # Try using ecozone name
   simTestEquiv <- setupProjectTest(
@@ -368,6 +380,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("BC", "AB", "YT"))
   expect_setequal(simTest$standDT$eco_id,                     c(13, 14))
 
+  expect_true(is.null(simTest$cohortDT))
+
 
   ## masterRasterTemplate with studyAreaAdmin and studyAreaEco ----
 
@@ -403,6 +417,8 @@ test_that("Module: set masterRaster", {
   expect_setequal(as.character(simTest$standDT$admin_name),   c("Quebec"))
   expect_setequal(as.character(simTest$standDT$admin_abbrev), c("QC"))
   expect_setequal(simTest$standDT$eco_id,                     7)
+
+  expect_true(is.null(simTest$cohortDT))
 
   # Expect error: no admin and ecozone overlap
   expect_error(
