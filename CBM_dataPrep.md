@@ -1,7 +1,7 @@
 ---
 title: "CBM_dataPrep"
 subtitle: "v.1.0.0.9000"
-date: "Last updated: 2026-12-24"
+date: "Last updated: 2026-12-30"
 output:
   html_document:
     keep_md: yes
@@ -32,14 +32,14 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ## Inputs
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module input objects and their description.</caption>
  <thead>
   <tr>
-   <th scope="col" style="text-align:left;"> Name </th>
-   <th scope="col" style="text-align:left;"> Class </th>
-   <th scope="col" style="text-align:left;"> Description </th>
-   <th scope="col" style="text-align:left;"> Source </th>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Description </th>
+   <th style="text-align:left;"> Source </th>
   </tr>
  </thead>
 <tbody>
@@ -176,15 +176,15 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 
 ### Parameters
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module parameters and their description.</caption>
  <thead>
   <tr>
-   <th scope="col" style="text-align:left;"> Name </th>
-   <th scope="col" style="text-align:left;"> Class </th>
-   <th scope="col" style="text-align:left;"> Default </th>
-   <th scope="col" style="text-align:left;"> Range </th>
-   <th scope="col" style="text-align:left;"> Description </th>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Default </th>
+   <th style="text-align:left;"> Range </th>
+   <th style="text-align:left;"> Description </th>
   </tr>
  </thead>
 <tbody>
@@ -227,10 +227,14 @@ This module reads in various spatially explicit Canada-wide rasters that are pro
 </table>
 
 ## Module functioning
-[CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.
+
+Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+### `prepStands`
+This event creates the `standDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). This defines the administrative and ecozone location of each `masterRaster` pixel.
 
 ### `prepCohorts`
-This event reads in the study area's spatial inputs from [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK.git) and processes them into two tables, `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). 
+This event creates the `cohortDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Spatial inputs provided as the `ageLocator` and `cohortLocators` are projected and resampled to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function to define the age and other classifiers of each cohort in the stands of `standDT`.
 
 ### `prepVol2Biomass`
 This short event defines the unique growth curves that will be used int he [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module based on [spatial units](https://predictiveecology.github.io/spadesCBM/lexicon.html#ecozone-vs-spatial-unit).
@@ -243,13 +247,13 @@ This event serves to process disturbance events for each simulation year. Separa
 
 ## Outputs
 
-<table class="table" style="margin-left: auto; margin-right: auto;">
+<table class="table" style="color: black; margin-left: auto; margin-right: auto;">
 <caption>List of module output objects and their description.</caption>
  <thead>
   <tr>
-   <th scope="col" style="text-align:left;"> Name </th>
-   <th scope="col" style="text-align:left;"> Class </th>
-   <th scope="col" style="text-align:left;"> Description </th>
+   <th style="text-align:left;"> Name </th>
+   <th style="text-align:left;"> Class </th>
+   <th style="text-align:left;"> Description </th>
   </tr>
  </thead>
 <tbody>

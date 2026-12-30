@@ -67,10 +67,14 @@ data.table::as.data.table(df_params)[, .(
 ```
 
 ## Module functioning
-[CBM_dataPrep](https://github.com/PredictiveEcology/CBM_dataPrep.git) has 3 events; `prepCohorts`, `prepVol2Biomass`, and `MatchSpecies`, which are run only once, and the `readDisturbances` event, which is repeated for each simulation year.
+
+Most events occur once in the first year to process initial simulation inputs. The `readDisturbances` event repeats yearly to process disturbance events as they develop.
+
+### `prepStands`
+This event creates the `standDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). This defines the administrative and ecozone location of each `masterRaster` pixel.
 
 ### `prepCohorts`
-This event reads in the study area's spatial inputs from [CBM_dataPrep_SK](https://github.com/PredictiveEcology/CBM_dataPrep_SK.git) and processes them into two tables, `cohortDT` and `standDT` to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). 
+This event creates the `cohortDT` table to be used in [CBM_core](https://github.com/PredictiveEcology/CBM_core). Spatial inputs provided as the `ageLocator` and `cohortLocators` are projected and resampled to the `masterRaster` study area grid using the [`reproducible::prepInputs`](https://predictiveecology.org/training/_book/prepInputs.html) function to define the age and other classifiers of each cohort in the stands of `standDT`.
 
 ### `prepVol2Biomass`
 This short event defines the unique growth curves that will be used int he [CBM_vol2Biomass](https://github.com/PredictiveEcology/CBM_vol2Biomass) module based on [spatial units](https://predictiveecology.github.io/spadesCBM/lexicon.html#ecozone-vs-spatial-unit).
