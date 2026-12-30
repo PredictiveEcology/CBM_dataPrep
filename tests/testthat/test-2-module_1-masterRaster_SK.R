@@ -57,19 +57,7 @@ test_that("Module: masterRaster in SK with NA pixels", {
 
   ## Check output 'cohortDT' ----
 
-  expect_true(!is.null(simTest$cohortDT))
-  expect_true(inherits(simTest$cohortDT, "data.table"))
-
-  for (colName in c("cohortID", "pixelIndex")){
-    expect_true(colName %in% names(simTest$cohortDT))
-    expect_true(all(!is.na(simTest$cohortDT[[colName]])))
-  }
-
-  expect_identical(data.table::key(simTest$cohortDT), "cohortID")
-
-  expect_equal(nrow(simTest$cohortDT), nPixels)
-  expect_equal(simTest$cohortDT$pixelIndex, pixelIndex)
-  expect_equal(simTest$cohortDT$cohortID, simTest$cohortDT$pixelIndex)
+  expect_true(is.null(simTest$cohortDT))
 
 })
 

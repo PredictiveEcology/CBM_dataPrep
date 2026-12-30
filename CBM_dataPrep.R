@@ -192,18 +192,15 @@ doEvent.CBM_dataPrep <- function(sim, eventTime, eventType, debug = FALSE) {
 
     init = {
 
-      # Prepare master raster
-      sim <- PrepMasterRaster(sim)
-
-      # Prepare cohorts
-      sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "prepCohorts", eventPriority = 2)
-
       # Prepare species data
       sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "matchSpecies", eventPriority = 1)
 
+      # Prepare stands & cohorts
+      sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "prepStands",  eventPriority = 1)
+      sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "prepCohorts", eventPriority = 2)
+
       # Prepare disturbances
       sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "readDisturbances",  eventPriority = 8)
-
       if ("NTEMS" %in% sim$disturbanceSource){
         sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "readDisturbancesNTEMS", eventPriority = 1)
       }
@@ -212,6 +209,10 @@ doEvent.CBM_dataPrep <- function(sim, eventTime, eventType, debug = FALSE) {
       if (!is.null(sim$curveID)){
         sim <- scheduleEvent(sim, start(sim), "CBM_dataPrep", "prepVol2Biomass", eventPriority = 4)
       }
+    },
+
+    prepStands = {
+      sim <- PrepStands(sim)
     },
 
     prepCohorts = {
@@ -239,10 +240,11 @@ doEvent.CBM_dataPrep <- function(sim, eventTime, eventType, debug = FALSE) {
   return(invisible(sim))
 }
 
-PrepMasterRaster <- function(sim){
+PrepStands <- function(sim){
 
-  if (is.null(sim$masterRaster)) stop("masterRaster not found")
+  message("Preparing standDT")
 
+  # Set masterRaster
   if (!inherits(sim$masterRaster, "SpatRaster")){
 
     if (isURL(sim$masterRaster)){
@@ -261,6 +263,7 @@ PrepMasterRaster <- function(sim){
     }
   }
 
+  if (is.null(sim$masterRaster))                   stop("masterRaster not found")
   if (terra::is.lonlat(sim$masterRaster))          stop("masterRaster must be in a projected CRS")
   if (terra::ncell(sim$masterRaster) > (2^31 - 1)) stop("masterRaster pixel count limited to 2^31 - 1")
 
@@ -282,33 +285,100 @@ PrepMasterRaster <- function(sim){
     }
   }
 
+  # Initiate pixel table
+  standDT <- data.table::data.table(
+    pixelIndex = 1:terra::ncell(sim$masterRaster),
+    key = "pixelIndex")
+
+  # Set cell area
+  data.table::set(
+    standDT, j = "area",
+    value = prod(terra::res(sim$masterRaster) * terra::linearUnits(sim$masterRaster)))
+
+  # Set cohort attributes from input sources
+  colInputs <- list(
+    admin_name   = sim$adminLocator,
+    admin_abbrev = if (isValue(sim$adminLocator)) adminAbbrev(sim$adminLocator),
+    eco_id       = sim$ecoLocator
+  )
+
+  colInputs <- colInputs[!sapply(colInputs, is.null)]
+  for (colName in names(colInputs)){
+
+    if (isValue(colInputs[[colName]])){
+
+      # Set column as a single value
+      if (is.character(colInputs[[colName]])) colInputs[[colName]] <- factor(colInputs[[colName]])
+      data.table::set(standDT, j = colName, value = colInputs[[colName]])
+
+    }else{
+
+      message("Extracting spatial input data into column '", colName, "'")
+      sourceTIF <- reproducible::postProcess(
+        colInputs[[colName]],
+        to        = sim$masterRaster,
+        rasterize = list(field = names(colInputs[[colName]])[[1]]),
+        method    = "near"
+      ) |> reproducible::Cache()
+
+      data.table::set(standDT, j = colName, value = CBMutils::extractToRast(
+        colInputs[[colName]], templateRast = sim$masterRaster) |>
+          reproducible::Cache(omitArgs = "templateRast", .cacheExtra = masterRasterDigest(sim))
+      )
+
+      if (P(sim)$saveRasters){
+        outPath <- file.path(outputPath(sim), "CBM_dataPrep", paste0("input_", colName, ".tif"))
+        message("Writing aligned raster to path: ", outPath)
+        tryCatch(
+          terra::writeRaster(sourceTIF, outPath, overwrite = TRUE),
+          error = function(e) warning(e$message, call. = FALSE))
+      }
+    }
+  }
+
+  # Set admin_abbrev
+  if (!"admin_abbrev" %in% names(standDT) & "admin_name" %in% names(standDT)){
+    standDT[, admin_abbrev := adminAbbrev(admin_name)]
+  }
+
+  # Subset stands to cells where masterRaster is not NA
+  standDT <- standDT[terra::cells(sim$masterRaster),]
+  if (nrow(standDT) == 0) stop("all masterRaster values are NA")
+
+  # Return
+  sim$standDT <- standDT
   return(invisible(sim))
 }
 
 PrepCohorts <- function(sim){
 
-  # Read cohort data
+  message("Preparing cohortDT")
   sim <- ReadCohorts(sim)
 
+  if (is.null(sim$cohortDT)){
+    message("No cohort identifiers provided; cohortDT not created")
+    return(invisible(sim))
+  }
+
   # Pull ages for age adjustment
-  ageStep <- "age" %in% names(sim$standDT) && !is.null(sim$ageDataYear) && start(sim) != sim$ageDataYear
+  ageStep <- "age" %in% names(sim$cohortDT) && start(sim) != sim$ageDataYear
   if (ageStep){
 
     if (is.null(sim$ageBacktrackSplit)){
 
-      sim$ageTable <- sim$standDT[!is.na(age), .(pixelIndex, age)]
+      sim$ageTable <- sim$cohortDT[!is.na(age), .(pixelIndex, age)]
 
     }else{
 
       # Split age data by splitting columns
-      ageTable <- sim$standDT
+      ageTable <- sim$cohortDT
 
-      colMissing <- setdiff(sim$ageBacktrackSplit, names(sim$standDT))
+      colMissing <- setdiff(sim$ageBacktrackSplit, names(sim$cohortDT))
       if (length(colMissing) > 0){
 
         spsJoin <- lapply(c("userGcMeta", "gcMeta"), function(tbl){
           if (colMissing %in% names(sim[[tbl]])){
-            joinCol <- intersect(c("species", "LandR"), intersect(names(sim$standDT), names(sim[[tbl]])))
+            joinCol <- intersect(c("species", "LandR"), intersect(names(sim$cohortDT), names(sim[[tbl]])))
             unique(sim[[tbl]][, .SD, .SDcols = c(joinCol, colMissing)])
           }
         })
@@ -318,7 +388,7 @@ PrepCohorts <- function(sim){
           "ageBacktrackSplit column(s) not found: ",
           paste(shQuote(colMissing), collapse = ", "))
 
-        joinCol <- intersect(c("species", "LandR"), intersect(names(sim$standDT), names(spsJoin[[1]])))
+        joinCol <- intersect(c("species", "LandR"), intersect(names(sim$cohortDT), names(spsJoin[[1]])))
         ageTable[[joinCol]] <- as.character(ageTable[[joinCol]])
         ageTable <- merge(ageTable, spsJoin[[1]], by = joinCol, all.x = TRUE)
       }
@@ -333,45 +403,26 @@ PrepCohorts <- function(sim){
     }
   }
 
-  # Finalize cohort tables
-  tblCols <- list()
-  tblCols$standDT  <- c("area", "admin_abbrev", "admin_name", "eco_id")
-  tblCols$cohortDT <- setdiff(names(sim$standDT), c("pixelIndex", tblCols$standDT))
+  # Subset cohorts to cells where masterRaster is not NA
+  sim$cohortDT <- sim$cohortDT[pixelIndex %in% sim$standDT$pixelIndex,]
 
-  # Subset stands and cohorts to cells where masterRaster is not NA
-  sim$standDT <- sim$standDT[terra::cells(sim$masterRaster),]
-  if (nrow(sim$standDT) == 0) stop("all masterRaster values are NA")
+  # Remove cohorts that are missing key attributes
+  isNA  <- is.na(sim$cohortDT[, -c("cohortID", "pixelIndex")])
+  hasNA <- colSums(isNA) > 0
 
-  if (is.null(sim$cohortDT)){
+  if (any(hasNA)){
 
-    sim$cohortDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$cohortDT)]
-    sim$cohortDT[, cohortID := pixelIndex]
-    data.table::setkey(sim$cohortDT, cohortID)
-    data.table::setcolorder(sim$cohortDT)
+    sim$cohortDT <- sim$cohortDT[rowSums(isNA[, hasNA, drop = FALSE]) == 0,]
 
-    # Remove cohorts that are missing key attributes
-    if (length(tblCols$cohortDT) > 0){
-
-      isNA  <- is.na(sim$cohortDT[, .SD, .SDcols = tblCols$cohortDT])
-      hasNA <- colSums(isNA) > 0
-
-      if (any(hasNA)){
-
-        sim$cohortDT <- sim$cohortDT[rowSums(isNA[, hasNA, drop = FALSE]) == 0,]
-
-        rmMsg <- paste0(
-          round((1 - nrow(sim$cohortDT) / nrow(isNA)) * 100, 2),
-          "% of pixels have 0 cohorts due to NAs in one or more of: ",
-          paste(shQuote(names(hasNA)[hasNA]), collapse = ", "))
-        if (nrow(sim$cohortDT) == 0) stop(rmMsg)
-        message(rmMsg)
-      }
-      rm(isNA)
-      rm(hasNA)
-    }
+    rmMsg <- paste0(
+      round((1 - nrow(sim$cohortDT) / nrow(isNA)) * 100, 2),
+      "% of forested pixels have 0 cohorts due to NAs in one or more of: ",
+      paste(shQuote(names(hasNA)[hasNA]), collapse = ", "))
+    if (nrow(sim$cohortDT) == 0) stop(rmMsg)
+    message(rmMsg)
   }
-
-  sim$standDT <- sim$standDT[, .SD, .SDcols = c("pixelIndex", tblCols$standDT)]
+  rm(isNA)
+  rm(hasNA)
 
   # Adjust cohort ages
   if (ageStep){
@@ -407,23 +458,16 @@ PrepCohorts <- function(sim){
 
 ReadCohorts <- function(sim){
 
-  # Initiate pixel table
-  allPixDT <- data.table::data.table(
-    pixelIndex = 1:terra::ncell(sim$masterRaster),
-    key = "pixelIndex")
-
-  # Set cell area
-  data.table::set(
-    allPixDT, j = "area",
-    value = prod(terra::res(sim$masterRaster) * terra::linearUnits(sim$masterRaster)))
+  # Initiate cohort table
+  cohortDT <- data.table::data.table(
+    cohortID = 1:terra::ncell(sim$masterRaster),
+    key = "cohortID")
+  cohortDT[, pixelIndex := cohortID]
 
   # Set cohort attributes from input sources
   colInputs <- list(
-    admin_name   = sim$adminLocator,
-    admin_abbrev = if (isValue(sim$adminLocator)) adminAbbrev(sim$adminLocator),
-    eco_id       = sim$ecoLocator,
-    age          = sim$ageLocator,
-    curveID      = sim$gcIndexLocator
+    age     = sim$ageLocator,
+    curveID = sim$gcIndexLocator
   )
 
   if (length(sim$cohortLocators) > 0){
@@ -453,7 +497,7 @@ ReadCohorts <- function(sim){
 
       # Set column as a single value
       if (is.character(colInputs[[colName]])) colInputs[[colName]] <- factor(colInputs[[colName]])
-      data.table::set(allPixDT, j = colName, value = colInputs[[colName]])
+      data.table::set(cohortDT, j = colName, value = colInputs[[colName]])
 
     }else{
 
@@ -465,7 +509,7 @@ ReadCohorts <- function(sim){
           colInputs[[colName]], templateRast = sim$masterRaster
         ) |> reproducible::Cache(omitArgs = "templateRast", .cacheExtra = masterRasterDigest(sim))
 
-        data.table::set(allPixDT, j = colName, value = sourceCBM$extractToRast)
+        data.table::set(cohortDT, j = colName, value = sourceCBM$extractToRast)
 
         if (colName == "age") sim$ageDataYear <- sourceCBM$year
 
@@ -481,7 +525,7 @@ ReadCohorts <- function(sim){
             url             = colInputs[[colName]])
         }
 
-        data.table::set(allPixDT, j = colName, value = CBMutils::extractToRast(
+        data.table::set(cohortDT, j = colName, value = CBMutils::extractToRast(
           colInputs[[colName]], templateRast = sim$masterRaster) |>
             reproducible::Cache(omitArgs = "templateRast", .cacheExtra = masterRasterDigest(sim))
         )
@@ -491,25 +535,20 @@ ReadCohorts <- function(sim){
         outPath <- file.path(outputPath(sim), "CBM_dataPrep", paste0("input_", colName, ".tif"))
         message("Writing aligned raster to path: ", outPath)
         tryCatch(
-          CBMutils::writeRasterWithValues(sim$masterRaster, outPath, values = allPixDT[[colName]], overwrite = TRUE),
+          CBMutils::writeRasterWithValues(sim$masterRaster, outPath, values = cohortDT[[colName]], overwrite = TRUE),
           error = function(e) warning(e$message, call. = FALSE))
       }
     }
   }
 
-  # Set admin_abbrev
-  if (!"admin_abbrev" %in% names(allPixDT) & "admin_name" %in% names(allPixDT)){
-    allPixDT[, admin_abbrev := adminAbbrev(admin_name)]
-  }
-
   # Set cohort age data year if not set
-  if ("age" %in% names(allPixDT) & is.null(sim$ageDataYear)){
+  if ("age" %in% names(cohortDT) && is.null(sim$ageDataYear)){
     warning("'ageDataYear' not provided by user; `ageLocator` ages assumed to represent cohort age at simulation start")
     sim$ageDataYear <- as.numeric(start(sim))
   }
 
   # Return
-  sim$standDT <- allPixDT
+  if (length(colInputs) > 0) sim$cohortDT <- cohortDT
   return(invisible(sim))
 }
 
@@ -791,7 +830,7 @@ ReadDisturbancesNTEMS <- function(sim){
       destinationPath = dataPath(sim),
       archive         = file.path(dataPath(sim), "adminLocator.zip"),
       targetFile      = "adminLocator.shp",
-      fun             = sf::st_read(targetFile, quiet = TRUE)
+      fun             = sf::st_read(targetFile, agr = "constant", quiet = TRUE)
     )
   }
   if (!suppliedElsewhere("ecoLocator", sim)){
@@ -799,7 +838,7 @@ ReadDisturbancesNTEMS <- function(sim){
       destinationPath = dataPath(sim),
       archive         = file.path(dataPath(sim), "ecoLocator.zip"),
       targetFile      = "ecoLocator.shp",
-      fun             = sf::st_read(targetFile, quiet = TRUE)
+      fun             = sf::st_read(targetFile, agr = "constant", quiet = TRUE)
     )
   }
 
