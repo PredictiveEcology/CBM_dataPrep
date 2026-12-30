@@ -35,18 +35,18 @@ defineModule(sim, list(
       desc = paste(
         "Raster template defining the study area for reporting. NA cells will be excluded from analysis.",
         "This can be provided as a SpatRaster or URL.",
-        "Provide this or `masterRasterTemplate` and `studyAreaReporting` or inputs that can generate `studyAreaReporting`.")),
+        "Provide this or `masterRasterTemplate` and `studyAreaReporting` (or equivalent).")),
     expectsInput(
       objectName = "studyAreaReporting", objectClass = "sf|sfc|SpatVector",
       desc = paste(
-        "Polygon defining the study area for reporting in the CRS of `masterRaster` or `masterRasterTemplate`.",
+        "Polygon defining the study area for reporting in the CRS of `masterRaster` (or `masterRasterTemplate`).",
         "Can be used to create `masterRaster` with `masterRasterTemplate`.",
-        "Otherwise defaults to the footprint of `masterRaster`.")),
+        "Defaults to the footprint of `masterRaster`.")),
     expectsInput(
       objectName = "studyAreaPolygon", objectClass = "sf|sfc|SpatVector",
       desc = paste(
         "Polygon defining the study area for reporting in any CRS.",
-        "Can be used to automatically set `studyAreaReporting` with the CRS of `masterRaster` or `masterRasterTemplate`.")),
+        "Can be used to create set `studyAreaReporting` in the CRS of `masterRaster` (or `masterRasterTemplate`).")),
     expectsInput(
       objectName = "studyAreaAdmin", objectClass = "character",
       desc = paste(
