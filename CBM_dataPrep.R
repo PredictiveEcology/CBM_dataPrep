@@ -532,7 +532,7 @@ ReadCohorts <- function(sim){
   }
 
   # Set cohort age data year if not set
-  if ("age" %in% names(cohortDT) & is.null(sim$ageDataYear)){
+  if ("age" %in% names(cohortDT) && is.null(sim$ageDataYear)){
     warning("'ageDataYear' not provided by user; `ageLocator` ages assumed to represent cohort age at simulation start")
     sim$ageDataYear <- as.numeric(start(sim))
   }
